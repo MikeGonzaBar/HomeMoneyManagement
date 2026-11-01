@@ -47,9 +47,9 @@ npm run build
 
 ## Development
 
-The Vite development server runs on `http://localhost:3000` and proxies `/api` requests to the Django API at `http://localhost:8000`.
+The Vite development server runs on `http://localhost:3000` and proxies `/api` requests to the Django API at `http://localhost:8100`.
 
-Docker serves the production build through Nginx on `http://localhost:8080`.
+Docker serves the production build through Nginx on `http://localhost:8180`.
 
 ### Project Layout
 
@@ -68,7 +68,7 @@ src/
 ### API Configuration
 
 - `VITE_API_BASE_URL` controls the browser-facing API base URL. It defaults to `/api`.
-- `VITE_API_PROXY_TARGET` controls the Vite dev proxy target. It defaults to `http://localhost:8000`.
+- `VITE_API_PROXY_TARGET` controls the Vite dev proxy target. It defaults to `http://localhost:8100`.
 
 ### Authentication
 

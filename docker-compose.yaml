@@ -29,6 +29,7 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
+      API_HOST_PORT: "${API_HOST_PORT:-8100}"
       DB_CONN_MAX_AGE: "${DB_CONN_MAX_AGE:-60}"
       GUNICORN_WORKERS: "${GUNICORN_WORKERS:-4}"
       GUNICORN_THREADS: "${GUNICORN_THREADS:-2}"
@@ -37,8 +38,8 @@ services:
       DEBUG: "${DEBUG:-True}"
       ALLOWED_HOSTS: "${ALLOWED_HOSTS:-*}"
       CORS_ALLOW_ALL_ORIGINS: "${CORS_ALLOW_ALL_ORIGINS:-False}"
-      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080}"
-      CSRF_TRUSTED_ORIGINS: "${CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8180,http://127.0.0.1:8180}"
+      CSRF_TRUSTED_ORIGINS: "${CSRF_TRUSTED_ORIGINS:-http://localhost:8180,http://127.0.0.1:8180}"
       API_DOCS_ENABLED: "${API_DOCS_ENABLED:-True}"
       DJANGO_SUPERUSER_USERNAME: "${DJANGO_SUPERUSER_USERNAME:-admin}"
       DJANGO_SUPERUSER_EMAIL: "${DJANGO_SUPERUSER_EMAIL:-admin@example.com}"
@@ -57,7 +58,7 @@ services:
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
     command: bash -c "python /HomeMoneyManagement/manage.py migrate && python /HomeMoneyManagement/create_superuser.py && gunicorn --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-4} --threads ${GUNICORN_THREADS:-2} --timeout ${GUNICORN_TIMEOUT:-180} --access-logfile - --error-logfile - MoneyManagement.wsgi:application"
     ports:
-      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+      - "127.0.0.1:${API_HOST_PORT:-8100}:8000"
     volumes:
       - media_files:/HomeMoneyManagement/media
     depends_on:
@@ -96,7 +97,7 @@ services:
         # Substituted from the repo-root .env (gitignored) or the shell.
         VITE_BRANDFETCH_CLIENT_ID: ${VITE_BRANDFETCH_CLIENT_ID:-}
     ports:
-      - "${UI_HOST_PORT:-8080}:80"
+      - "${UI_HOST_PORT:-8180}:80"
     depends_on:
       - money-management-api
 

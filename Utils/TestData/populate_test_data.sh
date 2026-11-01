@@ -57,6 +57,6 @@ echo "========================================"
 echo
 echo "You can now:"
 echo "1. Start the application: docker-compose up --build"
-echo "2. Access frontend: http://localhost:8080"
+echo "2. Access frontend: http://localhost:8180"
 echo "3. Login with: testUser / testpass123"
 echo

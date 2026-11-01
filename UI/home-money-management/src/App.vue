@@ -157,36 +157,6 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   border-color: #1f2937 !important;
 }
 
-.app-dark .v-application .budget-widget-row {
-  border-top-color: #1f2937;
-}
-
-.app-dark .v-application .budget-progress-track {
-  background: #1f2937;
-}
-
-.app-dark .v-application .budget-empty-state {
-  background: linear-gradient(135deg, rgba(20, 83, 45, 0.28), rgba(31, 41, 55, 0.64));
-  border-color: rgba(74, 222, 128, 0.22);
-}
-
-.app-dark .v-application .budget-empty-icon {
-  background: #1f2937;
-  border-color: rgba(74, 222, 128, 0.24);
-  color: #86efac;
-}
-
-.app-dark .v-application .due-empty-state {
-  background: linear-gradient(135deg, rgba(30, 64, 175, 0.26), rgba(31, 41, 55, 0.64));
-  border-color: rgba(96, 165, 250, 0.24);
-}
-
-.app-dark .v-application .due-empty-icon {
-  background: #1f2937;
-  border-color: rgba(96, 165, 250, 0.26);
-  color: #93c5fd;
-}
-
 .app-dark .v-application .budget-month-shell {
   background: #1f2937;
   border-color: #334155;
@@ -644,13 +614,14 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   border-color: #4CAF50 !important;
 }
 
-.app-dark .v-application .v-btn.due-refresh-button.v-btn--variant-outlined:not(.text-error):not(.text-red):not([class*="text-red"]) {
+/* Every outlined button, not just the dashboard refresh buttons. */
+.app-dark .v-application .v-btn--variant-outlined:not(.text-error):not(.text-red):not([class*="text-red"]) {
   background: #172033 !important;
   border-color: rgba(134, 239, 172, 0.28) !important;
   color: #86efac !important;
 }
 
-.app-dark .v-application .v-btn.due-refresh-button.v-btn--variant-outlined:not(.text-error):not(.text-red):not([class*="text-red"]):hover {
+.app-dark .v-application .v-btn--variant-outlined:not(.text-error):not(.text-red):not([class*="text-red"]):hover {
   background: #1f2937 !important;
   border-color: rgba(134, 239, 172, 0.44) !important;
 }
@@ -662,8 +633,23 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   border-color: #fecaca !important;
 }
 
+.app-dark .v-application .v-btn--variant-outlined.text-error,
+.app-dark .v-application .v-btn--variant-outlined.text-red,
+.app-dark .v-application .v-btn--variant-outlined[class*="text-red"] {
+  background: #172033 !important;
+  border-color: rgba(248, 113, 113, 0.32) !important;
+  color: #fca5a5 !important;
+}
+
 .v-application .v-btn--variant-text {
   color: #374151;
+}
+
+/* Text buttons without an explicit colour (Refresh, Back, Cancel…) need
+   light ink on dark surfaces. Buttons with a colour keep Vuetify's
+   !important colour utility. */
+.app-dark .v-application .v-btn--variant-text {
+  color: #cbd5e1;
 }
 
 /* Auth-card toggle button ("Register"/"Sign In"): .text-primary is
@@ -733,7 +719,7 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   .bb-phone-header-grid {
     display: flex;
     gap: 0.5rem;
@@ -760,15 +746,6 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   .bb-phone-nav-button {
     height: 2.35rem;
     width: 2.35rem;
-  }
-
-  .bb-phone-user-shell {
-    gap: 0;
-    padding: 0.25rem !important;
-  }
-
-  .bb-phone-user-shell > .hidden {
-    display: none !important;
   }
 
   .bb-phone-nav {

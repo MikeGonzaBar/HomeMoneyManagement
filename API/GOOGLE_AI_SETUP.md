@@ -106,7 +106,7 @@ This will install `google-generativeai` along with other dependencies.
 2. Upload a bank statement PDF through the API endpoint:
 
    ```bash
-   curl -X POST http://localhost:8000/bank-statements/upload/ \
+   curl -X POST http://localhost:8100/bank-statements/upload/ \
      -F "pdf_file=@path/to/statement.pdf" \
      -F "user_id=your_username"
    ```

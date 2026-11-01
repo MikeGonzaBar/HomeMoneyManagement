@@ -69,8 +69,8 @@ CORS_ALLOWED_ORIGINS = env_list(
     [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
+        "http://localhost:8180",
+        "http://127.0.0.1:8180",
     ],
 )
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", CORS_ALLOWED_ORIGINS)

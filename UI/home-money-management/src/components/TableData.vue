@@ -1,24 +1,40 @@
 <template>
     <div class="transactions-container">
-        <v-data-table :headers="(this as any).currentHeaders" :items="(this as any).internalTransactions"
-            :sort-by="[{ key: 'date', order: 'desc' }]" class="modern-data-table elevation-0" :items-per-page="10"
-            :loading="false">
-            <template v-slot:top>
-                <div class="table-header">
-                    <div class="d-flex align-center justify-end pa-4">
-                        <v-btn color="primary" class="smooth-transition hover-lift" @click="openCreate"
-                            :prepend-icon="$vuetify.display.smAndUp ? 'mdi-plus' : undefined"
-                            :size="$vuetify.display.mobile ? 'default' : 'default'" rounded="lg">
-                            <span :class="$vuetify.display.mobile ? 'd-none d-sm-inline' : ''">New
-                                Transaction</span>
-                            <span :class="$vuetify.display.mobile ? 'd-inline d-sm-none' : 'd-none'">+
-                                New</span>
-                        </v-btn>
-                        <TransactionDialog ref="txDialog" :accounts="accounts"
-                            :username="userData?.user?.username || ''" @saved="onSaved" @deleted="onDeleted" />
+        <div v-if="$vuetify.display.smAndDown" class="mobile-transaction-list">
+            <div v-if="!internalTransactions.length" class="mobile-empty-state">
+                <v-icon size="48" color="grey-lighten-1">mdi-receipt</v-icon>
+                <h3>No transactions found</h3>
+                <p>Use New Transaction above to add your first one.</p>
+            </div>
+            <article v-for="item in mobileTransactions" :key="item.id" class="mobile-transaction-card">
+                <div class="mobile-transaction-head">
+                    <div class="min-w-0">
+                        <h3>{{ item.title }}</h3>
+                        <p>{{ formatDate(item.date) }} · {{ item.category }}</p>
+                    </div>
+                    <strong :class="item.transaction_type === 'Income' ? 'text-success' : item.transaction_type === 'Expense' ? 'text-error' : ''">
+                        {{ item.transaction_type === 'Income' ? '+' : item.transaction_type === 'Expense' ? '-' : '' }}${{ Math.abs(item.total).toLocaleString() }}
+                    </strong>
+                </div>
+                <div class="mobile-transaction-foot">
+                    <span class="mobile-type-badge" :data-type="item.transaction_type.toLowerCase()">
+                        {{ item.transaction_type }}
+                    </span>
+                    <div class="mobile-transaction-actions">
+                        <button type="button" class="bb-button bb-button-muted mobile-action" :aria-label="`Edit ${item.title}`"
+                            @click="openEdit(item)">Edit</button>
+                        <button type="button" class="bb-button mobile-action mobile-action-danger" :aria-label="`Delete ${item.title}`"
+                            @click="openDelete(item)">Delete</button>
                     </div>
                 </div>
-            </template>
+            </article>
+            <v-pagination v-if="mobilePageCount > 1" v-model="mobilePage" :length="mobilePageCount"
+                density="comfortable" rounded="circle" aria-label="Transaction pages" />
+        </div>
+
+        <v-data-table v-else :headers="headers" :items="internalTransactions"
+            :sort-by="[{ key: 'date', order: 'desc' }]" class="modern-data-table elevation-0" :items-per-page="10"
+            :loading="false">
 
             <!-- Custom row styling -->
             <template v-slot:item.transaction_type="{ item }">
@@ -51,13 +67,11 @@
             </template>
 
             <template v-slot:item.actions="{ item }">
-                <div class="d-flex align-center">
-                    <v-btn icon size="small" variant="text" color="primary" @click="openEdit(asTransaction(item))" class="me-1">
-                        <v-icon size="18">mdi-pencil</v-icon>
-                    </v-btn>
-                    <v-btn icon size="small" variant="text" color="error" @click="openDelete(asTransaction(item))">
-                        <v-icon size="18">mdi-delete</v-icon>
-                    </v-btn>
+                <div class="table-row-actions">
+                    <button type="button" class="table-icon-action" :aria-label="`Edit ${asTransaction(item).title}`"
+                        @click="openEdit(asTransaction(item))"><v-icon size="18">mdi-pencil</v-icon></button>
+                    <button type="button" class="table-icon-action is-danger" :aria-label="`Delete ${asTransaction(item).title}`"
+                        @click="openDelete(asTransaction(item))"><v-icon size="18">mdi-delete</v-icon></button>
                 </div>
             </template>
 
@@ -66,14 +80,12 @@
                 <div class="text-center pa-8">
                     <v-icon size="64" color="grey-lighten-1" class="mb-4">mdi-receipt</v-icon>
                     <h3 class="text-h6 text-grey-darken-1 mb-2">No transactions found</h3>
-                    <p class="text-body-2 text-grey-darken-1 mb-4">Start by adding your first transaction</p>
-                    <v-btn color="primary" @click="openCreate" rounded="lg">
-                        <v-icon left>mdi-plus</v-icon>
-                        Add Transaction
-                    </v-btn>
+                    <p class="text-body-2 text-grey-darken-1 mb-0">Use New Transaction above to add your first one.</p>
                 </div>
             </template>
         </v-data-table>
+        <TransactionDialog ref="txDialog" :accounts="accounts"
+            :username="userData?.user?.username || ''" @saved="onSaved" @deleted="onDeleted" />
     </div>
 </template>
 
@@ -137,30 +149,26 @@ export default {
                 { title: 'Total', key: 'total' },
                 { title: 'Actions', key: 'actions', sortable: false },
             ] as const,
-            mobileHeaders: [
-                {
-                    title: 'Transaction',
-                    align: 'start',
-                    sortable: false,
-                    key: 'title',
-                },
-                { title: 'Type', key: 'transaction_type' },
-                { title: 'Total', key: 'total' },
-                { title: 'Actions', key: 'actions', sortable: false },
-            ] as const,
+            mobilePage: 1,
+            mobileItemsPerPage: 6,
         }
     },
 
     computed: {
-        currentHeaders(): any[] {
-            return (this as any).$vuetify.display.mobile ? (this as any).mobileHeaders : (this as any).headers;
+        mobilePageCount(): number {
+            return Math.ceil((this as any).internalTransactions.length / (this as any).mobileItemsPerPage);
+        },
+        mobileTransactions(): Transaction[] {
+            const start = ((this as any).mobilePage - 1) * (this as any).mobileItemsPerPage;
+            return (this as any).internalTransactions.slice(start, start + (this as any).mobileItemsPerPage);
         },
     },
     watch: {
         transactions: {
             immediate: true,
             handler(newVal: Transaction[]) {
-                (this as any).internalTransactions = []
+                (this as any).internalTransactions = [];
+                (this as any).mobilePage = 1;
                 newVal.forEach((transaction: Transaction) => {
                     (this as any).internalTransactions.push({
                         ...transaction,
@@ -236,18 +244,6 @@ export default {
     background: transparent !important;
     border-radius: 16px;
     overflow: hidden;
-}
-
-.table-header {
-    background: var(--bb-surface, #ffffff);
-    border-bottom: 1px solid var(--bb-border-soft, #f3f4f6);
-}
-
-/* Modern dialog styling */
-.modern-dialog {
-    background: var(--bb-surface, #ffffff);
-    border: 1px solid var(--bb-border-soft, #f3f4f6);
-    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
 }
 
 /* Data table custom styling */
@@ -379,151 +375,170 @@ export default {
     border-radius: 12px;
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .table-header {
-        padding: 16px;
-    }
-
-    :deep(.v-data-table__td) {
-        padding: 12px 8px;
-        font-size: 0.875rem;
-    }
-
-    :deep(.v-data-table-header th) {
-        font-size: 0.7rem;
-        padding: 12px 8px;
-    }
+.table-row-actions,
+.mobile-transaction-actions,
+.mobile-transaction-head,
+.mobile-transaction-foot {
+    align-items: center;
+    display: flex;
 }
 
-/* Mobile-specific improvements */
-@media (max-width: 600px) {
-    .transactions-container {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        width: 100%;
-    }
-
-    .table-header {
-        padding: 12px;
-    }
-
-    .table-header .d-flex {
-        flex-direction: column;
-        gap: 12px;
-        align-items: stretch !important;
-    }
-
-    .table-header .d-flex>div:first-child {
-        text-align: center;
-    }
-
-    .table-header .d-flex>div:last-child {
-        display: flex;
-        justify-content: center;
-    }
-
-    :deep(.v-data-table__td) {
-        padding: 8px 4px;
-        font-size: 0.8rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    :deep(.v-data-table-header th) {
-        font-size: 0.65rem;
-        padding: 8px 4px;
-        white-space: nowrap;
-    }
-
-    .transactions-container {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    :deep(.v-data-table__wrapper) {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        min-width: 400px;
-    }
-
-    :deep(.v-data-table) {
-        min-width: 400px;
-    }
-
-    /* Make transaction title column wider on mobile */
-    :deep(.v-data-table__td:first-child) {
-        max-width: 120px;
-        min-width: 100px;
-    }
-
-    /* Make actions column narrower */
-    :deep(.v-data-table__td:last-child) {
-        width: 80px;
-        min-width: 80px;
-    }
-
-    /* Adjust button sizes in actions */
-    :deep(.v-data-table__td:last-child .v-btn) {
-        min-width: 32px;
-        width: 32px;
-        height: 32px;
-    }
-
-    :deep(.v-data-table__td:last-child .v-btn .v-icon) {
-        font-size: 16px;
-    }
+.table-row-actions {
+    gap: 0.25rem;
 }
 
-/* Extra small screens (iPhone SE) */
-@media (max-width: 375px) {
-    .transactions-container {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        width: 100%;
-    }
+.table-icon-action {
+    align-items: center;
+    border-radius: 0.5rem;
+    color: var(--bb-brand, #16a34a);
+    display: inline-flex;
+    height: 2.25rem;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+    width: 2.25rem;
+}
 
-    .table-header {
-        padding: 8px;
-    }
+.table-icon-action:hover {
+    background: var(--bb-surface-soft, #f9fafb);
+}
 
-    .table-header .d-flex {
-        gap: 8px;
-    }
+.table-icon-action.is-danger {
+    color: #dc2626;
+}
 
-    :deep(.v-data-table__td) {
-        padding: 6px 2px;
-        font-size: 0.75rem;
-    }
+.mobile-transaction-list {
+    display: grid;
+    gap: 0.75rem;
+}
 
-    :deep(.v-data-table-header th) {
-        font-size: 0.6rem;
-        padding: 6px 2px;
-    }
+.mobile-transaction-card {
+    background: var(--bb-surface, #fff);
+    border: 1px solid var(--bb-border-soft, #e5e7eb);
+    border-radius: 0.875rem;
+    padding: 1rem;
+}
 
-    /* Make transaction title column even wider on very small screens */
-    :deep(.v-data-table__td:first-child) {
-        max-width: 100px;
-        min-width: 80px;
-    }
+.mobile-transaction-head,
+.mobile-transaction-foot {
+    gap: 1rem;
+    justify-content: space-between;
+}
 
-    /* Make actions column even narrower */
-    :deep(.v-data-table__td:last-child) {
-        width: 60px;
-        min-width: 60px;
-    }
+.mobile-transaction-head h3 {
+    color: var(--bb-text-strong, #1f2937);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    /* Adjust button sizes in actions for very small screens */
-    :deep(.v-data-table__td:last-child .v-btn) {
-        min-width: 28px;
-        width: 28px;
-        height: 28px;
-    }
+.mobile-transaction-head p {
+    color: var(--bb-text-muted, #6b7280);
+    font-size: 0.75rem;
+    margin: 0.2rem 0 0;
+}
 
-    :deep(.v-data-table__td:last-child .v-btn .v-icon) {
-        font-size: 14px;
-    }
+.mobile-transaction-head strong {
+    flex-shrink: 0;
+}
+
+.mobile-transaction-foot {
+    border-top: 1px solid var(--bb-border-soft, #f3f4f6);
+    margin-top: 0.8rem;
+    padding-top: 0.8rem;
+}
+
+.mobile-type-badge {
+    background: #eff6ff;
+    border-radius: 9999px;
+    color: #1d4ed8;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.25rem 0.55rem;
+}
+
+.mobile-type-badge[data-type="income"] {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.mobile-type-badge[data-type="expense"] {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.mobile-transaction-actions {
+    gap: 0.4rem;
+}
+
+.mobile-action {
+    min-height: 2rem;
+    padding: 0.35rem 0.65rem;
+}
+
+.mobile-action-danger {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.mobile-empty-state {
+    color: var(--bb-text-muted, #6b7280);
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.mobile-empty-state h3 {
+    color: var(--bb-text-strong, #1f2937);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.25rem;
+}
+
+.mobile-empty-state p {
+    font-size: 0.875rem;
+    margin: 0;
+}
+
+.app-dark .mobile-transaction-card {
+    background: #111827;
+    border-color: #334155;
+}
+
+.app-dark .mobile-transaction-head h3 {
+    color: #f8fafc;
+}
+
+.app-dark .mobile-transaction-head p,
+.app-dark .mobile-empty-state {
+    color: #cbd5e1;
+}
+
+.app-dark .mobile-transaction-foot {
+    border-top-color: #1f2937;
+}
+
+.app-dark .mobile-type-badge {
+    background: rgba(30, 64, 175, 0.42);
+    color: #bfdbfe;
+}
+
+.app-dark .mobile-type-badge[data-type="income"] {
+    background: rgba(6, 78, 59, 0.66);
+    color: #a7f3d0;
+}
+
+.app-dark .mobile-type-badge[data-type="expense"] {
+    background: rgba(127, 29, 29, 0.66);
+    color: #fecaca;
+}
+
+.app-dark .mobile-action-danger {
+    background: rgba(127, 29, 29, 0.42);
+    border-color: rgba(248, 113, 113, 0.42);
+    color: #fecaca;
 }
 
 /* Loading state */

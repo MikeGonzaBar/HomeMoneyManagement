@@ -443,7 +443,7 @@ def main():
     
     if success:
         print(f"\n🎉 Test data generation completed successfully!")
-        print(f"🔗 You can now access the application at: http://localhost:8080")
+        print(f"🔗 You can now access the application at: http://localhost:8180")
         print(f"👤 Login with: testUser / testpass123")
     else:
         print(f"\n❌ Test data generation failed!")

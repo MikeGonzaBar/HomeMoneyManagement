@@ -135,7 +135,7 @@ def create_quick_test_data():
     print(f"  • 2 accounts created")
     print(f"  • {len(created_transactions)} transactions created")
     print(f"  • Data covers last 30 days")
-    print(f"\n🔗 Test the application at: http://localhost:8080")
+    print(f"\n🔗 Test the application at: http://localhost:8180")
     print(f"👤 Login with: testUser / testpass123")
     
     return True

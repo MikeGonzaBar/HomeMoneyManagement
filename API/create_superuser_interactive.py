@@ -39,7 +39,7 @@ def create_superuser() -> None:
             last_name="User"
         )
         print(f"Superuser '{username}' created successfully!")
-        print(f"You can now access the admin interface at: http://localhost:8000/admin/")
+        print(f"You can now access the admin interface at: http://localhost:{os.getenv('API_HOST_PORT', '8000')}/admin/")
         print(f"Username: {username}")
         print(f"Password: {password}")
     except Exception as e:

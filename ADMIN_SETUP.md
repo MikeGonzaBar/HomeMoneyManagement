@@ -23,13 +23,13 @@ docker-compose up --build
 Once the containers are running, navigate to:
 
 ```text
-http://localhost:8000/admin/
+http://localhost:8100/admin/
 ```
 
-In Docker, the API is bound to `127.0.0.1:${API_HOST_PORT:-8000}` by default. On a remote VM, open it through an SSH tunnel instead of exposing the admin port publicly:
+In Docker, the API is bound to `127.0.0.1:${API_HOST_PORT:-8100}` by default. On a remote VM, open it through an SSH tunnel instead of exposing the admin port publicly:
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 user@vm
+ssh -L 8100:127.0.0.1:8100 user@vm
 ```
 
 ### 3. Login Credentials
@@ -138,6 +138,6 @@ API/
 ## Next Steps
 
 1. Start the application with `docker-compose up --build`
-2. Access the admin interface at `http://localhost:8000/admin/`
+2. Access the admin interface at `http://localhost:8100/admin/`
 3. Create your admin user when prompted
 4. Explore and manage your data through the web interface

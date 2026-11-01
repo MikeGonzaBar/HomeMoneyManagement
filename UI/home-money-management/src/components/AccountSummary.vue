@@ -1,24 +1,5 @@
 <template>
     <div class="account-summary">
-        <!-- Net worth header: the one number the dashboard is about -->
-        <div class="account-summary__head">
-            <div>
-                <p class="dashboard-metric-label mb-0">Net worth</p>
-                <p class="account-summary__net-worth"
-                    :class="total >= 0 ? 'account-amount-positive' : 'account-amount-negative'">
-                    {{ formatMoney(total) }}
-                </p>
-            </div>
-            <div class="d-flex align-center ga-2">
-                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="openNewAccountModal">
-                    Add account
-                </v-btn>
-                <v-btn size="small" variant="text" prepend-icon="mdi-refresh" :loading="loading" @click="loadAccounts">
-                    Refresh
-                </v-btn>
-            </div>
-        </div>
-
         <!-- Account filter: All, or one account. Replaces the carousel's slide group.
              Hidden until there is something to filter, so an empty dashboard
              does not open with a pointless dropdown. -->
@@ -31,7 +12,7 @@
             <v-icon size="40" color="error" class="mb-2">mdi-alert-circle-outline</v-icon>
             <p class="font-semibold text-gray-900 mb-1">We could not load your accounts</p>
             <p class="text-sm text-gray-500 mb-3">{{ loadError }}</p>
-            <v-btn color="primary" variant="flat" rounded="lg" size="small" @click="loadAccounts">Try again</v-btn>
+            <button type="button" class="bb-button bb-button-primary" @click="loadAccounts">Try again</button>
         </div>
 
         <!-- Nothing to show yet -->
@@ -39,7 +20,7 @@
             <v-icon size="40" color="grey-lighten-1" class="mb-2">mdi-wallet-outline</v-icon>
             <p class="font-semibold text-gray-900 mb-1">No accounts yet</p>
             <p class="text-sm text-gray-500 mb-3">Add your first account to see it grouped here.</p>
-            <v-btn color="primary" variant="flat" rounded="lg" size="small" @click="openNewAccountModal">Add account</v-btn>
+            <button type="button" class="bb-button bb-button-primary" @click="openNewAccountModal">Add account</button>
         </div>
 
         <p v-else-if="loading" class="account-summary__empty text-sm text-gray-500">Loading accounts…</p>
@@ -61,10 +42,10 @@
                         :class="group.subtotal >= 0 ? 'account-amount-positive' : 'account-amount-negative'">
                         {{ formatMoney(group.subtotal) }}
                     </p>
-                    <v-btn icon size="x-small" variant="text" :aria-label="`Show ${group.label} accounts`"
+                    <button type="button" class="account-summary__icon-action" :aria-label="`Show ${group.label} accounts`"
                         @click="toggleGroup(group.key)">
                         <v-icon size="18">{{ expandedGroups[group.key] ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-                    </v-btn>
+                    </button>
                 </header>
 
                 <div v-show="expandedGroups[group.key]" class="account-summary__accounts">
@@ -90,10 +71,10 @@
                                 {{ formatMoney(getUsedCredit(acc)) }} used of {{ formatMoney(getCreditLimit(acc)) }}
                             </p>
                         </div>
-                        <v-btn icon size="x-small" variant="text" :aria-label="`Edit ${acc.account_name}`"
+                        <button type="button" class="account-summary__icon-action" :aria-label="`Edit ${acc.account_name}`"
                             @click="editAccount(acc, accounts.indexOf(acc))">
                             <v-icon size="16">mdi-pencil</v-icon>
-                        </v-btn>
+                        </button>
 
                         <!-- Statement detail, carried over from the carousel so the
                              AFORE / investment / MSI data is not lost with it. -->
@@ -141,9 +122,6 @@
             </section>
         </div>
 
-        <p class="account-summary__footnote">
-            <router-link to="/accounts" class="account-summary__link">Manage all accounts</router-link>
-        </p>
     </div>
 
     <v-dialog v-model="newAccountModalVisible" max-width="500px" persistent>
@@ -203,14 +181,9 @@
                     Choose an account type and enter an account name{{ isNewAccountCash ? '.' : ' and bank name.' }}
                 </span>
                 <v-spacer></v-spacer>
-                <v-btn variant="outlined" @click="closeNewAccountModal" class="me-2" rounded="lg">
-                    Cancel
-                </v-btn>
-                <v-btn color="primary" @click="createNewAccount"
-                    :disabled="!newAccountIsValid"
-                    rounded="lg">
-                    Create Account
-                </v-btn>
+                <button type="button" class="bb-button bb-button-secondary" @click="closeNewAccountModal">Cancel</button>
+                <button type="button" class="bb-button bb-button-primary" @click="createNewAccount"
+                    :disabled="!newAccountIsValid">Create Account</button>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -285,17 +258,13 @@
                 </v-container>
             </v-card-text>
             <v-card-actions class="pa-6 pt-0">
-                <v-btn color="error" @click="deleteAccount" variant="outlined" class="me-2" rounded="lg">
+                <button type="button" class="bb-button account-delete-button" @click="deleteAccount">
                     <v-icon left>mdi-delete</v-icon>
                     Delete
-                </v-btn>
+                </button>
                 <v-spacer></v-spacer>
-                <v-btn variant="outlined" @click="closeEditAccountModal" class="me-2" rounded="lg">
-                    Cancel
-                </v-btn>
-                <v-btn color="primary" @click="sendUpdateAccount" rounded="lg">
-                    Update Account
-                </v-btn>
+                <button type="button" class="bb-button bb-button-secondary" @click="closeEditAccountModal">Cancel</button>
+                <button type="button" class="bb-button bb-button-primary" @click="sendUpdateAccount">Update Account</button>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -303,7 +272,7 @@
 
 <script lang="ts">
 import axios from '@/services/api';
-import { GROUP_ICONS, groupAccounts, netWorthContribution } from '@/services/accountGroups';
+import { GROUP_ICONS, groupAccounts } from '@/services/accountGroups';
 import BankLogo from '@/components/BankLogo.vue';
 import { ACCOUNT_TYPES } from '@/constants/taxonomy';
 import type { GroupKey, SnapshotAccount } from '@/services/accountGroups';
@@ -358,7 +327,6 @@ interface ComponentInstance extends Data {
     selectAccount(account: Account): void;
     toggleGroup(key: GroupKey): void;
     formatMoney(value: number): string;
-    total(): number;
     groups: Array<{ key: GroupKey; label: string; accounts: Account[]; subtotal: number }>;
     accountFilterItems: Array<{ title: string; value: number | null }>;
 }
@@ -662,14 +630,6 @@ export default {
         GROUP_ICONS(this: ComponentInstance) {
             return GROUP_ICONS;
         },
-        /**
-         * Net worth straight from the shared rule, so this card, the Accounts
-         * page and the API can never disagree. `total` on a card is *available*
-         * credit, not money, which is exactly why this is not a plain sum.
-         */
-        total(this: ComponentInstance): number {
-            return this.accounts.reduce((sum: number, account: Account) => sum + netWorthContribution(account), 0);
-        },
         /** The same fixed grouping the Accounts page uses. */
         groups(this: ComponentInstance) {
             return groupAccounts(this.accounts).map((group) => ({
@@ -731,22 +691,6 @@ export default {
     color: var(--bb-text-strong, #1f2937);
 }
 
-.account-summary__head {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-}
-
-.account-summary__net-worth {
-    font-size: 1.75rem;
-    font-weight: 700;
-    line-height: 1.2;
-    margin: 0.25rem 0 0;
-}
-
 .account-amount-positive {
     color: var(--account-amount-positive, #15803d);
 }
@@ -791,6 +735,40 @@ export default {
     padding: 0.75rem 1rem;
 }
 
+.account-summary__icon-action {
+    align-items: center;
+    border-radius: 0.5rem;
+    color: var(--bb-text-muted, #6b7280);
+    display: inline-flex;
+    flex-shrink: 0;
+    height: 2rem;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    width: 2rem;
+}
+
+.account-summary__icon-action:hover {
+    background: var(--bb-surface-soft, #f9fafb);
+    color: var(--bb-text-strong, #1f2937);
+}
+
+.account-delete-button {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.app-dark .account-summary__icon-action:hover {
+    background: #1f2937;
+    color: #f8fafc;
+}
+
+.app-dark .account-delete-button {
+    background: rgba(127, 29, 29, 0.42);
+    border-color: rgba(248, 113, 113, 0.42);
+    color: #fecaca;
+}
+
 .account-summary__logo {
     display: block;
     flex-shrink: 0;
@@ -817,6 +795,10 @@ export default {
 
 .account-summary__account.is-selected {
     background: var(--bb-brand-tint, #f0fdf4);
+}
+
+.app-dark .account-summary__account.is-selected {
+    background: rgba(34, 197, 94, 0.16);
 }
 
 /* The row is a filter control, so it must read as one to a screen reader. */
@@ -862,29 +844,13 @@ export default {
     text-transform: uppercase;
 }
 
-.account-summary__footnote {
-    font-size: 0.8125rem;
-    margin: 0.75rem 0 0;
-    text-align: right;
-}
-
-.account-summary__link {
-    color: var(--bb-brand-primary, #16a34a);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.account-summary__link:hover {
-    text-decoration: underline;
-}
-
 @media (max-width: 640px) {
     .account-summary__account {
         grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
     /* The edit button drops to its own row rather than squeezing the balance. */
-    .account-summary__account > .v-btn {
+    .account-summary__account > .account-summary__icon-action {
         grid-column: 3;
         grid-row: 1;
     }
@@ -915,9 +881,20 @@ export default {
     transition: all 0.3s ease;
 }
 
-:deep(.v-field--focused .v-field__outline) {
-    border-color: #4CAF50;
-    border-width: 2px;
+/* Tint the segmented outline (it paints with currentColor). Setting border-*
+   on the outline container instead would draw a full rectangle, because
+   Tailwind's reset gives every element `border-style: solid`, and its top
+   edge slices through the floating label. The colour is applied to the
+   segments rather than the container so the label inside the notch keeps
+   its own colour. */
+:deep(.v-field--focused .v-field__outline__start),
+:deep(.v-field--focused .v-field__outline__end) {
+    color: #4CAF50;
+}
+
+:deep(.v-field--focused .v-field__outline__notch::before),
+:deep(.v-field--focused .v-field__outline__notch::after) {
+    color: #4CAF50;
 }
 
 :deep(.v-field:hover) {

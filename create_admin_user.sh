@@ -11,5 +11,5 @@ echo ""
 docker-compose exec money-management-api python /HomeMoneyManagement/create_superuser_interactive.py
 
 echo ""
-echo "Admin interface will be available at: http://localhost:8000/admin/"
+echo "Admin interface will be available at: http://localhost:${API_HOST_PORT:-8100}/admin/"
 echo "Use the credentials you just created to log in."

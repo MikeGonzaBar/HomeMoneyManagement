@@ -51,7 +51,7 @@ docker-compose up --build
 
 - Check that PostgreSQL container is running: `docker ps`
 - Check Django logs for successful database connection
-- Access your app at `http://localhost:8080`
+- Access your app at `http://localhost:8180`
 
 ## 📊 Database Configuration
 
@@ -276,7 +276,7 @@ docker cp API/media/. money-management-api:/HomeMoneyManagement/media/
 
 - **Local Development**: Files accessible at `API/media/`
 - **Docker Environment**: Files stored in persistent volume
-- **URL Access**: Files served at `http://localhost:8000/media/`
+- **URL Access**: Files served at `http://localhost:8100/media/`
 
 ### **File Upload Features**
 

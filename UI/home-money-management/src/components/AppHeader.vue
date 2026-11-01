@@ -12,7 +12,7 @@
 
         <!-- Desktop Navigation: fills the spare width and scrolls its
              pills instead of pushing into the actions column -->
-        <nav aria-label="Primary" class="bb-app-nav hidden md:flex md:flex-1 md:min-w-0 md:overflow-x-auto items-center gap-1 rounded-full border border-gray-100 bg-gray-50 p-1 shadow-sm">
+        <nav aria-label="Primary" class="bb-app-nav hidden lg:flex lg:flex-1 lg:min-w-0 lg:overflow-x-auto items-center gap-1 rounded-full border border-gray-100 bg-gray-50 p-1 shadow-sm">
           <router-link v-for="item in navItems" :key="item.to" :to="item.to"
             :class="isActive(item.to) ? navActiveClass : navInactiveClass">
             {{ item.label }}
@@ -34,18 +34,11 @@
           </details>
           <AlertCenter />
           <ThemeToggle />
-          <div class="bb-phone-user-shell flex items-center gap-3 rounded-full border border-gray-100 bg-gray-50 py-1 pl-4 pr-1.5">
-            <div class="text-right hidden sm:block">
-              <p class="text-sm font-semibold text-gray-900 leading-none">{{ userData?.user?.first_name }} {{
-                userData?.user?.last_name }}</p>
-              <p class="text-xs text-gray-500 mt-1">{{ membershipLabel }}</p>
-            </div>
-            <div
-              class="h-9 w-9 rounded-full bg-brand-primary flex items-center justify-center text-white font-semibold cursor-pointer shadow-sm"
-              @click="goToProfile">
-              {{ userData?.user?.first_name?.charAt(0) }}{{ userData?.user?.last_name?.charAt(0) }}
-            </div>
-          </div>
+          <button type="button" aria-label="Open profile" title="Open profile"
+            class="bb-profile-avatar h-9 w-9 rounded-full flex items-center justify-center text-white font-semibold shadow-sm"
+            @click="goToProfile">
+            {{ userData?.user?.first_name?.charAt(0) }}{{ userData?.user?.last_name?.charAt(0) }}
+          </button>
         </div>
       </div>
     </div>
@@ -85,13 +78,6 @@ export default {
       navInactiveClass: 'rounded-full px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-white hover:text-gray-700',
     };
   },
-  computed: {
-    // The auth payload already carries `is_admin`; show the real role rather
-    // than a static placeholder.
-    membershipLabel(): string {
-      return (this as any).userData?.user?.is_admin ? 'Administrator' : 'Member';
-    },
-  },
   methods: {
     isActive(path: string): boolean {
       return (this as any).$route.path === path;
@@ -113,5 +99,24 @@ export default {
 
 .bb-app-nav::-webkit-scrollbar {
   display: none;
+}
+
+/* Vuetify's global button reset (`button { background: transparent }`) is
+   unlayered, so it beats Tailwind's layered `bg-brand-primary` utility. Set
+   the avatar fill explicitly instead of relying on the utility class. */
+.bb-profile-avatar {
+  background-color: var(--color-brand-primary);
+  border: 0;
+  cursor: pointer;
+  transition: filter 150ms ease;
+}
+
+.bb-profile-avatar:hover {
+  filter: brightness(1.08);
+}
+
+.bb-profile-avatar:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
 }
 </style>

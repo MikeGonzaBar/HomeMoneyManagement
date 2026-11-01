@@ -103,7 +103,7 @@ python manage.py migrate
 gunicorn --bind 0.0.0.0:8000 --workers=4 MoneyManagement.wsgi:application
 ```
 
-Docker binds the API to `127.0.0.1:${API_HOST_PORT:-8000}` by default so raw API, Django admin, and Swagger access stay private on a VM. The UI remains public on `${UI_HOST_PORT:-8080}` and proxies `/api/` and `/media/` to the API container over the Docker network. PostgreSQL is internal-only unless you intentionally add a host port. The API container uses Gunicorn with configurable workers/threads, and `DB_CONN_MAX_AGE` defaults to 60 seconds.
+Docker binds the API to `127.0.0.1:${API_HOST_PORT:-8100}` by default so raw API, Django admin, and Swagger access stay private on a VM. The UI remains public on `${UI_HOST_PORT:-8180}` and proxies `/api/` and `/media/` to the API container over the Docker network. PostgreSQL is internal-only unless you intentionally add a host port. The API container uses Gunicorn with configurable workers/threads, and `DB_CONN_MAX_AGE` defaults to 60 seconds.
 
 PostgreSQL query metrics are enabled through `pg_stat_statements`. Inspect them with:
 
@@ -117,7 +117,7 @@ LIMIT 20;
 Use an SSH tunnel for remote admin/API/docs access:
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 user@vm
+ssh -L 8100:127.0.0.1:8100 user@vm
 ```
 
 ## Ownership And Money Rules
@@ -360,7 +360,7 @@ docker compose run --rm \
   -e DEBUG=False \
   -e SECRET_KEY=replace-me-with-a-long-secret \
   -e ALLOWED_HOSTS=localhost,127.0.0.1 \
-  -e CORS_ALLOWED_ORIGINS=http://localhost:8080 \
+  -e CORS_ALLOWED_ORIGINS=http://localhost:8180 \
   -e CORS_ALLOW_ALL_ORIGINS=False \
   -e SECURE_HSTS_PRELOAD=True \
   money-management-api python /HomeMoneyManagement/manage.py check --deploy

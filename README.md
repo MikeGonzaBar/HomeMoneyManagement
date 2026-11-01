@@ -579,12 +579,12 @@ HomeMoneyManagement/
    ```
 
 3. **Access the application**
-   - **Frontend**: <http://localhost:8080>
-   - **Backend API**: <http://localhost:8000> from the host/SSH tunnel only
-   - **Admin Interface**: <http://localhost:8000/admin> from the host/SSH tunnel only
-   - **API Docs**: <http://localhost:8000/docs> from the host/SSH tunnel only
+   - **Frontend**: <http://localhost:8180>
+   - **Backend API**: <http://localhost:8100> from the host/SSH tunnel only
+   - **Admin Interface**: <http://localhost:8100/admin> from the host/SSH tunnel only
+   - **API Docs**: <http://localhost:8100/docs> from the host/SSH tunnel only
 
-Docker publishes only the UI publicly by default. The API binds to `127.0.0.1:${API_HOST_PORT:-8000}`, and PostgreSQL is kept on the Docker network without a host port. Use an SSH tunnel such as `ssh -L 8000:127.0.0.1:8000 user@vm` for remote API, admin, or Swagger access.
+Docker publishes only the UI publicly by default. The API binds to `127.0.0.1:${API_HOST_PORT:-8100}`, and PostgreSQL is kept on the Docker network without a host port. Use an SSH tunnel such as `ssh -L 8100:127.0.0.1:8100 user@vm` for remote API, admin, or Swagger access.
 
 ### Default Admin Credentials
 
@@ -726,7 +726,7 @@ npm run dev
 npm run build
 ```
 
-The Vite development server runs on <http://localhost:3000> and proxies `/api` requests to the Django API. Docker serves the production frontend on <http://localhost:8080>.
+The Vite development server runs on <http://localhost:3000> and proxies `/api` requests to the Django API. Docker serves the production frontend on <http://localhost:8180>.
 
 ### API Endpoints
 
@@ -899,8 +899,8 @@ gunicorn --bind 0.0.0.0:8000 --workers=4 MoneyManagement.wsgi:application
 
 ### Environment Configuration
 
-- Backend listens on container port 8000 and publishes to `127.0.0.1:${API_HOST_PORT:-8000}`
-- Frontend publishes `${UI_HOST_PORT:-8080}:80`
+- Backend listens on container port 8000 and publishes to `127.0.0.1:${API_HOST_PORT:-8100}`
+- Frontend publishes `${UI_HOST_PORT:-8180}:80`
 - Database: PostgreSQL 15 in Docker, with a named `postgres_data` volume and no host port by default
 - Admin interface available at `/admin` through the private API binding
 - Swagger UI available at `/docs` when `API_DOCS_ENABLED=True`

@@ -161,7 +161,7 @@ def main() -> None:
         return
     
     print("\n" + "=" * 50)
-    print("You can now access the admin interface at: http://localhost:8000/admin/")
+    print(f"You can now access the admin interface at: http://localhost:{os.getenv('API_HOST_PORT', '8000')}/admin/")
     print("=" * 50)
 
 if __name__ == "__main__":
