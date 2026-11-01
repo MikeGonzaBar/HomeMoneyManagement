@@ -261,7 +261,9 @@
     </main>
 
     <TransactionDialog ref="txDialog" :accounts="accounts" :username="userData?.user?.username || ''"
-      @saved="onTxChanged" @deleted="onTxChanged" />
+      @saved="onTxChanged" @deleted="onTxChanged" @requestAddAccount="handleTransactionRequestAddAccount" />
+    <AccountDialog ref="accountDialog" :username="userData?.user?.username || ''" @saved="handleAccountSaved"
+      @deleted="handleAccountDeleted" @cancelled="handleAccountCancelled" />
   </div>
 </template>
 

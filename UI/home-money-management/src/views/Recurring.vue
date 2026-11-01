@@ -70,9 +70,23 @@
       </section>
     </main>
 
-    <v-dialog v-model="dialog" max-width="660">
+    <v-dialog v-model="dialog" max-width="660" persistent aria-labelledby="recurring-dialog-title"
+      aria-describedby="recurring-dialog-subtitle">
       <v-card rounded="lg">
-        <v-card-title class="pa-5">{{ editingId ? 'Edit Rule' : 'New Rule' }}</v-card-title>
+        <v-card-title class="pa-5">
+          <div class="d-flex align-center">
+            <div class="min-w-0">
+              <h2 id="recurring-dialog-title" class="text-h6 font-weight-bold mb-0">
+                {{ editingId ? 'Edit Rule' : 'New Rule' }}
+              </h2>
+              <p id="recurring-dialog-subtitle" class="text-caption text-grey-darken-1 mb-0">
+                Schedule a recurring income, expense or transfer.
+              </p>
+            </div>
+            <v-btn icon="mdi-close" variant="text" class="ms-auto" aria-label="Close recurring rule dialog"
+              @click="closeDialog" />
+          </div>
+        </v-card-title>
         <v-card-text class="pa-5 pt-0">
           <v-row>
             <v-col cols="12" md="6">
@@ -127,6 +141,7 @@ import axios from '@/services/api'
 import { getStoredSession } from '@/services/session'
 import { todayLocalISO } from '@/services/calendarDate'
 import AppHeader from '@/components/AppHeader.vue'
+import { watchModalA11y } from '@/composables/useModalA11y'
 import { RECURRING_CATEGORIES, RECURRING_TRANSACTION_TYPES } from '@/constants/taxonomy'
 
 interface Account {
@@ -202,6 +217,12 @@ export default defineComponent({
       }
       return base && !!this.form.account_id
     },
+  },
+  created() {
+    (this as any).__stopModalA11y = watchModalA11y('recurring-dialog', () => Boolean((this as any).dialog));
+  },
+  beforeUnmount() {
+    (this as any).__stopModalA11y?.();
   },
   mounted() {
     const session = getStoredSession()

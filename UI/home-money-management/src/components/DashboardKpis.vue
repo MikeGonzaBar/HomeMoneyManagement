@@ -5,7 +5,7 @@
       <p class="dashboard-kpi-value" :class="snapshot.netWorth >= 0 ? 'text-income' : 'text-expense'">
         {{ formatMoney(snapshot.netWorth) }}
       </p>
-      <p class="dashboard-kpi-delta" :class="snapshot.flow.net >= 0 ? 'is-positive' : 'is-negative'">
+      <p v-if="showFlow" class="dashboard-kpi-delta" :class="snapshot.flow.net >= 0 ? 'is-positive' : 'is-negative'">
         Net flow this month: {{ formatSignedMoney(snapshot.flow.net) }}
       </p>
       <p class="dashboard-kpi-hint">
@@ -27,7 +27,7 @@
       <p class="dashboard-kpi-hint">Cash on hand compared with total credit-card balance.</p>
     </article>
 
-    <article class="dashboard-kpi-card dashboard-flow-card">
+    <article v-if="showFlow" class="dashboard-kpi-card dashboard-flow-card">
       <div class="dashboard-flow-stats">
         <div>
           <p class="dashboard-kpi-label">{{ monthLabel }} income</p>
@@ -65,6 +65,11 @@ export default {
     monthLabel: {
       type: String,
       required: true,
+    },
+    /** The month-flow numbers are all zero until a transaction exists. */
+    showFlow: {
+      type: Boolean,
+      default: true,
     },
   },
   computed: {

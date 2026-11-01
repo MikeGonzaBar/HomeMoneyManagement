@@ -484,8 +484,9 @@ ignored it. That is what is fixed below.
 
 ## Next action (update before ending every phase)
 
-> **Overhaul complete (phases 0–5).** Nothing is queued: the next step is human sign-off, not
-> more code. Open the dashboard with a real account and check, in this order: (1) the new top
+> **Overhaul complete (phases 0–5).** Nothing is queued for this plan: the next step is human
+> sign-off, not more code. The external empty-state review is planned separately in
+> `docs/empty-state-onboarding-plan.md`. Open the dashboard with a real account and check, in this order: (1) the new top
 > area against the Accounts page — net worth and card debt must match exactly, and the month
 > figures must be labelled as one month; (2) the group rows expand, filter transactions and keep
 > the AFORE / MSI / investment detail reachable; (3) both layouts on `/accounts`; (4) the 7-pill

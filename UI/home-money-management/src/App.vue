@@ -1,7 +1,13 @@
 <template>
   <v-app>
-    <router-view />
-    <AppFooter />
+    <!-- Everything behind an app dialog is inert: out of the accessibility
+         tree and not clickable. Vuetify teleports overlays to body, so the
+         dialog itself stays interactive. Bind '' / undefined rather than a
+         boolean: `inert="false"` would still activate the attribute. -->
+    <div :inert="(modalCount > 0 ? '' : undefined) as any">
+      <router-view />
+      <AppFooter />
+    </div>
     <v-snackbar v-for="notification in notifications" :key="notification.id" :model-value="true"
       :color="notification.status === 'failed' ? 'error' : notification.status === 'completed' ? 'success' : 'info'"
       location="bottom right" timeout="-1" multi-line>
@@ -23,6 +29,7 @@ import { getStoredSession } from '@/services/session'
 import { applyDocumentTheme } from '@/services/theme'
 import router from '@/router'
 import { dismissStatementNotification, notifications, resumeRecentStatementTracking, startStatementTracking } from '@/services/bankStatementTracking'
+import { modalCount } from '@/services/modalStack'
 
 onMounted(() => {
   applyDocumentTheme(getStoredSession()?.user.theme_preference ?? 'system')

@@ -538,7 +538,8 @@ HomeMoneyManagement/
 │   └── postgres/Dockerfile      # PostgreSQL image with pg_stat_statements
 ├── docs/                        # Project documentation
 │   ├── screenshots/             # README screenshots
-│   └── ui-overhaul-plan.md      # UI overhaul plan
+│   ├── ui-overhaul-plan.md      # UI overhaul plan
+│   └── empty-state-onboarding-plan.md  # First-run / empty-state plan
 ├── Utils/                       # Utility scripts and tools
 │   ├── README.md               # Test data generation documentation
 │   └── TestData/               # Test data generation scripts

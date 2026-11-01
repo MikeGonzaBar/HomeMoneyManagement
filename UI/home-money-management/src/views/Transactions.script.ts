@@ -5,6 +5,7 @@ import { getStoredSession } from '@/services/session';
 import { parseCalendarDate, formatCalendarDate, todayLocalISO } from '@/services/calendarDate';
 import AppHeader from '@/components/AppHeader.vue';
 import TransactionDialog from '@/components/TransactionDialog.vue';
+import AccountDialog from '@/components/AccountDialog.vue';
 
 interface Transaction {
   id: number;
@@ -25,7 +26,7 @@ interface Account {
 
 export default defineComponent({
   name: 'Transactions',
-  components: { AppHeader, TransactionDialog },
+  components: { AppHeader, TransactionDialog, AccountDialog },
   data() {
     return {
       userData: { user: {} } as any,
@@ -40,6 +41,9 @@ export default defineComponent({
       searchQuery: '' as string,
       statementBatch: '' as string,
       statementBatchFilename: '' as string,
+      // Set when the zero-account intercept sends the user to "Add account".
+      // Creating that account reopens the transaction form with it selected.
+      pendingAutoOpen: false,
       periodOptions: [
         { title: 'All time', value: 'all' },
         { title: 'Last 7 Days', value: '7' },
@@ -183,6 +187,31 @@ export default defineComponent({
     openDelete(item: Transaction) {
       (this.$refs.txDialog as any).openDelete(item);
     },
+    openAddAccount() {
+      (this.$refs.accountDialog as any).openCreate();
+    },
+    // The transaction dialog only emits this when there is no account at all.
+    handleTransactionRequestAddAccount() {
+      this.pendingAutoOpen = true;
+      this.openAddAccount();
+    },
+    handleAccountCancelled() {
+      this.pendingAutoOpen = false;
+    },
+    async handleAccountSaved(account: Account) {
+      const shouldReopen = this.pendingAutoOpen;
+      this.pendingAutoOpen = false;
+      await this.getAccounts();
+      if (!shouldReopen) return;
+      // Reopen only after the fresh account list is in place, with the new
+      // account preselected instead of the "exactly one account" default.
+      this.$nextTick(() => {
+        (this.$refs.txDialog as any).openCreate(account?.id);
+      });
+    },
+    async handleAccountDeleted() {
+      await this.getAccounts();
+    },
     onTxChanged() {
       this.getTransactions();
       this.getAccounts();
@@ -226,12 +255,15 @@ export default defineComponent({
       delete query.statementBatch;
       this.$router.replace({ path: '/transactions', query });
     },
-    getAccounts() {
+    async getAccounts(): Promise<void> {
       const username = this.userData?.user?.username;
       if (!username) return;
-      axios.get(`/accounts/details/${username}/0`)
-        .then((res) => { this.accounts = res.data || []; })
-        .catch((err) => console.error('Accounts fetch error:', err));
+      try {
+        const res = await axios.get(`/accounts/details/${username}/0`);
+        this.accounts = res.data || [];
+      } catch (err) {
+        console.error('Accounts fetch error:', err);
+      }
     },
     getAccountName(t: Transaction): string {
       if (t.transaction_type === 'Transfer') {

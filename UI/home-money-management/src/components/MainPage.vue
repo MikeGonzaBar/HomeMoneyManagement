@@ -4,106 +4,161 @@
 
     <main class="w-full">
       <div class="px-4 sm:px-6 py-6">
-        <DashboardKpis :snapshot="snapshot" :month-label="monthLabel" />
-
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <DashboardBudgetSnapshot :summary="budgetSummary" />
-
-          <DashboardUpcoming :items="dueSoon" />
+        <!-- Still loading: never flash zeros or onboarding while a fetch is in flight. -->
+        <section v-if="stage === 'loading'" class="dashboard-panel dashboard-state-card" aria-live="polite">
+          <v-progress-circular indeterminate color="primary" size="40" />
+          <div>
+            <h2 class="dashboard-section-title">Loading your dashboard</h2>
+            <p class="text-sm text-gray-500">Fetching your accounts and transactions…</p>
+          </div>
         </section>
 
-        <!-- Main Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Left Column: Accounts and Transactions -->
-          <div class="lg:col-span-8 space-y-8">
-            <!-- Accounts Section -->
-            <section>
-              <div class="dashboard-section-header px-1">
-                <h2 class="dashboard-section-title">My Accounts</h2>
-                <div class="flex items-center gap-2">
-                  <router-link to="/accounts" class="bb-button bb-button-secondary">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg">
-                      <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" stroke-linejoin="round"
-                        stroke-width="2"></path>
-                    </svg>
-                    View all
-                  </router-link>
-                  <button v-if="accounts.length > 0" class="bb-button bb-button-secondary"
-                    @click="openAddAccount">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg">
-                      <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
-                    Add Account
-                  </button>
-                </div>
-              </div>
-              <div class="custom-scrollbar">
-                <AccountSummary ref="accountSummary" :userData="userData" @accountSelected="handleAccountSelected"
-                  @allAccountSelected="handleAllAccountSelected" @accountsModified="handleAccountsModified" />
-              </div>
-            </section>
+        <!-- A failed accounts fetch must not look like an empty account list. -->
+        <section v-else-if="stage === 'error'" class="dashboard-panel dashboard-state-card" role="alert">
+          <v-icon size="40" color="error">mdi-alert-circle-outline</v-icon>
+          <div>
+            <h2 class="dashboard-section-title">We could not load your accounts</h2>
+            <p class="text-sm text-gray-500">
+              {{ accountsError || 'Please check your connection and try again.' }}
+            </p>
+          </div>
+          <button type="button" class="bb-button bb-button-primary" @click="getAccounts(true)">Try again</button>
+        </section>
 
-            <!-- Transaction History Section -->
-            <section class="dashboard-panel overflow-hidden">
-              <div class="dashboard-panel-header">
-                <h2 class="dashboard-section-title">Transaction History</h2>
-                <div class="dashboard-transaction-actions">
-                  <div class="bb-input-shell relative">
-                    <input v-model="searchQuery"
-                      class="bb-input-control with-leading-icon h-11 w-40 md:w-64"
-                      placeholder="Search..." type="text" />
-                    <svg class="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" fill="none"
-                      stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round"
-                        stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
+        <!-- Fresh user: exactly one primary CTA. Everything else is hidden. -->
+        <template v-else-if="stage === 'no-accounts'">
+          <DashboardOnboarding stage="no-accounts" @addAccount="openAddAccount"
+            @addTransaction="openAddTransaction" @importStatement="handleImportStatement" />
+          <DashboardUploadPanel v-if="showUploadPanel" ref="uploadPanel" class="mt-6" :userData="userData"
+            @statementProcessed="handleStatementProcessed" @uploadError="handleUploadError" />
+        </template>
+
+        <!-- Account exists: next step plus the summary, or the full dashboard. -->
+        <template v-else>
+          <DashboardOnboarding v-if="stage === 'no-transactions'" stage="no-transactions" class="mb-6"
+            @addAccount="openAddAccount" @addTransaction="openAddTransaction"
+            @importStatement="handleImportStatement" />
+
+          <DashboardKpis :snapshot="snapshot" :month-label="monthLabel" :show-flow="monthFlowVisible" />
+
+          <!-- A configured budget or recurring rule is real data: keep it visible
+               in no-transactions instead of hiding a feature the user set up. -->
+          <section v-if="budgetVisible || dueVisible" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <DashboardBudgetSnapshot v-if="budgetVisible" :summary="budgetSummary" />
+            <DashboardUpcoming v-if="dueVisible" :items="dueSoon" />
+          </section>
+
+          <!-- Main Layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Column: Accounts and Transactions -->
+            <div class="lg:col-span-8 space-y-8">
+              <!-- Accounts Section -->
+              <section>
+                <div class="dashboard-section-header px-1">
+                  <h2 class="dashboard-section-title">My Accounts</h2>
+                  <div class="flex items-center gap-2">
+                    <router-link to="/accounts" class="bb-button bb-button-secondary">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="2"></path>
+                      </svg>
+                      View all
+                    </router-link>
+                    <button v-if="accounts.length > 0" class="bb-button bb-button-secondary"
+                      @click="openAddAccount">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                      </svg>
+                      Add Account
+                    </button>
                   </div>
-                  <router-link to="/transactions" class="bb-button bb-button-secondary">View all</router-link>
-                  <button type="button" class="bb-button bb-button-secondary" @click="statementImportOpen = true">
-                    Import Statement
-                  </button>
-                  <button type="button" class="bb-button bb-button-primary" @click="openNewTransaction">
-                    New Transaction
-                  </button>
                 </div>
-              </div>
-              <div class="p-4">
-                <TableData ref="tableData" :transactions="filteredTransactions" :userData="userData"
-                  :accounts="accounts" @updateAccounts="handleUpdateAccountsMethod"
-                  @updateIncomeExpense="handleUpdateIncomeExpense" />
-              </div>
-            </section>
-          </div>
+                <div class="custom-scrollbar">
+                  <AccountSummary ref="accountSummary" :userData="userData" @accountSelected="handleAccountSelected"
+                    @allAccountSelected="handleAllAccountSelected" @accountsModified="handleAccountsModified"
+                    @requestAddAccount="openAddAccount" />
+                </div>
+              </section>
 
-          <!-- Right Column: Analytics & Widget -->
-          <aside class="lg:col-span-4 space-y-8">
-            <!-- Spending Analysis Widget -->
-            <section class="dashboard-panel dashboard-analysis-panel">
-              <div class="dashboard-analysis-header">
-                <h2 class="dashboard-section-title">Spending Categories</h2>
-              </div>
-              <div class="dashboard-analysis-body">
-                <PieChart :transactions="transactions" />
-              </div>
-            </section>
-
-          </aside>
-        </div>
-
-        <!-- Financial Performance Chart -->
-        <section class="dashboard-panel financial-performance-panel mt-8 w-full">
-          <div class="dashboard-panel-header compact financial-performance-header">
-            <div>
-              <h2 class="dashboard-section-title">Income and spending</h2>
-              <p class="text-sm text-gray-500">Where your money came from and where it went</p>
+              <!-- Transaction History Section. Hidden until there are
+                   transactions, which also removes the empty pagination footer.
+                   A fetch error keeps the panel and shows an inline retry. -->
+              <section v-if="tableVisible || transactionsState === 'error'"
+                class="dashboard-panel overflow-hidden">
+                <div class="dashboard-panel-header">
+                  <h2 class="dashboard-section-title">Transaction History</h2>
+                  <div v-if="tableVisible" class="dashboard-transaction-actions">
+                    <div class="bb-input-shell relative">
+                      <input v-model="searchQuery"
+                        class="bb-input-control with-leading-icon h-11 w-40 md:w-64"
+                        placeholder="Search..." type="text" />
+                      <svg class="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round"
+                          stroke-linejoin="round" stroke-width="2"></path>
+                      </svg>
+                    </div>
+                    <router-link to="/transactions" class="bb-button bb-button-secondary">View all</router-link>
+                    <button type="button" class="bb-button bb-button-secondary" @click="statementImportOpen = true">
+                      Import Statement
+                    </button>
+                    <button type="button" class="bb-button bb-button-primary" @click="openAddTransaction">
+                      New Transaction
+                    </button>
+                  </div>
+                </div>
+                <div class="p-4">
+                  <div v-if="transactionsState === 'error'" class="dashboard-inline-error" role="alert">
+                    <div>
+                      <p class="font-semibold text-gray-900 mb-1">We could not load your transactions</p>
+                      <p class="text-sm text-gray-500 mb-0">
+                        {{ transactionsError || 'Please check your connection and try again.' }}
+                      </p>
+                    </div>
+                    <button type="button" class="bb-button bb-button-secondary" @click="getTransactions(true)">
+                      Try again
+                    </button>
+                  </div>
+                  <TableData v-else :transactions="filteredTransactions" :has-accounts="accounts.length > 0"
+                    @create="openAddTransaction" @edit="openEditTransaction" @delete="openDeleteTransaction"
+                    @createAccount="openAddAccount" />
+                </div>
+              </section>
             </div>
-            <v-select v-model="chartPeriod" :items="chartPeriodOptions" density="compact" variant="outlined"
-              rounded="lg" hide-details class="chart-period-select financial-period-select shrink-0 text-sm"></v-select>
+
+            <!-- Right Column: Analytics & Widget -->
+            <aside class="lg:col-span-4 space-y-8">
+              <!-- Spending Analysis Widget -->
+              <section v-if="analyticsVisible" class="dashboard-panel dashboard-analysis-panel">
+                <div class="dashboard-analysis-header">
+                  <h2 class="dashboard-section-title">Spending Categories</h2>
+                </div>
+                <div class="dashboard-analysis-body">
+                  <PieChart :transactions="transactions" />
+                </div>
+              </section>
+
+              <!-- Bank Statement Upload Widget -->
+              <DashboardUploadPanel ref="uploadPanel" :userData="userData"
+                @statementProcessed="handleStatementProcessed" @uploadError="handleUploadError" />
+            </aside>
           </div>
-          <Projections :transactions="transactions" :accounts="accounts" />
-        </section>
+
+          <!-- Financial Performance Chart -->
+          <section v-if="analyticsVisible" class="dashboard-panel financial-performance-panel mt-8 w-full">
+            <div class="dashboard-panel-header compact financial-performance-header">
+              <div>
+                <h2 class="dashboard-section-title">Income and spending</h2>
+                <p class="text-sm text-gray-500">Where your money came from and where it went</p>
+              </div>
+              <v-select v-model="chartPeriod" :items="chartPeriodOptions" density="compact" variant="outlined"
+                rounded="lg" hide-details class="chart-period-select financial-period-select shrink-0 text-sm"></v-select>
+            </div>
+            <Projections :transactions="transactions" :accounts="accounts" />
+          </section>
+        </template>
       </div>
     </main>
 
@@ -122,32 +177,47 @@
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <!-- Shared dialogs are owned by the page, so onboarding and the table open
+         exactly the same form. -->
+    <AccountDialog ref="accountDialog" :username="userData?.user?.username || ''" @saved="handleAccountSaved"
+      @deleted="handleAccountDeleted" />
+    <TransactionDialog ref="transactionDialog" :accounts="accounts" :username="userData?.user?.username || ''"
+      @saved="handleTransactionSaved" @deleted="handleTransactionDeleted" @requestAddAccount="openAddAccount" />
   </div>
 </template>
 
 <script lang="ts">
 import AccountSummary from '@/components/AccountSummary.vue'
+import AccountDialog from '@/components/AccountDialog.vue'
+import TransactionDialog from '@/components/TransactionDialog.vue'
 import TableData from '@/components/TableData.vue'
 import PieChart from '@/components/PieChart.vue'
 import Projections from '@/components/Projections.vue'
-import BankStatementUpload from '@/components/BankStatementUpload.vue'
 import AppHeader from '@/components/AppHeader.vue'
+import BankStatementUpload from '@/components/BankStatementUpload.vue'
 import DashboardKpis from '@/components/DashboardKpis.vue'
 import DashboardBudgetSnapshot from '@/components/DashboardBudgetSnapshot.vue'
 import DashboardUpcoming from '@/components/DashboardUpcoming.vue'
+import DashboardOnboarding from '@/components/DashboardOnboarding.vue'
+import DashboardUploadPanel from '@/components/DashboardUploadPanel.vue'
 import axios, { getAllPages } from '@/services/api'
 import { trackBankStatement } from '@/services/bankStatementTracking'
 import { monthLocalKey, todayLocalISO } from '@/services/calendarDate'
 import { dashboardSnapshot } from '@/services/accountGroups'
 import type { DashboardSnapshot, FlowTransaction, SnapshotAccount } from '@/services/accountGroups'
+import {
+  dashboardStage,
+  showAnalytics,
+  showBudgetPanel,
+  showDuePanel,
+  showMonthFlow,
+  showTransactionTable,
+} from '@/services/onboarding'
+import type { DashboardStage, LoadState } from '@/services/onboarding'
 
 interface AccountSummaryRef {
   accountTotalUpdated: () => void;
-  openNewAccountModal: () => void;
-}
-
-interface TableDataRef {
-  openCreate: () => void;
 }
 
 interface Account {
@@ -173,6 +243,10 @@ interface Data {
   accountSelected: null | Account;
   transactions: Transaction[];
   accounts: Account[];
+  accountsState: LoadState;
+  transactionsState: LoadState;
+  accountsError: string;
+  transactionsError: string;
   searchQuery: string;
   chartPeriod: string;
   chartPeriodOptions: Array<{ title: string; value: string }>;
@@ -180,12 +254,15 @@ interface Data {
   dueSoon: any[];
   openedReviewBatchId: string | null;
   statementImportOpen: boolean;
+  showUploadPanel: boolean;
 }
 
 export default {
   name: 'MainPage',
   components: {
     AccountSummary,
+    AccountDialog,
+    TransactionDialog,
     TableData,
     PieChart,
     Projections,
@@ -193,7 +270,9 @@ export default {
     AppHeader,
     DashboardKpis,
     DashboardBudgetSnapshot,
-    DashboardUpcoming
+    DashboardUpcoming,
+    DashboardOnboarding,
+    DashboardUploadPanel,
   },
   props: {
     userData: {
@@ -206,6 +285,10 @@ export default {
       accountSelected: null,
       transactions: [],
       accounts: [],
+      accountsState: 'loading',
+      transactionsState: 'loading',
+      accountsError: '',
+      transactionsError: '',
       searchQuery: '',
       chartPeriod: '12',
       chartPeriodOptions: [
@@ -216,10 +299,51 @@ export default {
       budgetSummary: { overall: null, over_budget: [], warnings: [], categories: [] },
       dueSoon: [],
       openedReviewBatchId: null,
-      statementImportOpen: false
+      statementImportOpen: false,
+      showUploadPanel: false,
     }
   },
   computed: {
+    /**
+     * The one stage decision. Loading, fetch error, no accounts, no
+     * transactions or the full dashboard — never inferred from array length
+     * alone. See services/onboarding.ts.
+     */
+    stage(): DashboardStage {
+      return dashboardStage({
+        accountsState: (this as any).accountsState,
+        transactionsState: (this as any).transactionsState,
+        accountCount: (this as any).accounts.length,
+        transactionCount: (this as any).transactions.length,
+        accountFilterActive: (this as any).accountSelected !== null,
+      });
+    },
+    monthFlowVisible(): boolean {
+      return showMonthFlow((this as any).stage);
+    },
+    tableVisible(): boolean {
+      return showTransactionTable((this as any).stage, (this as any).transactionsState);
+    },
+    analyticsVisible(): boolean {
+      return showAnalytics((this as any).stage);
+    },
+    hasBudgetData(): boolean {
+      const summary = (this as any).budgetSummary;
+      return Boolean(
+        summary?.overall
+        || summary?.over_budget?.length
+        || summary?.categories?.length
+      );
+    },
+    hasDueItems(): boolean {
+      return (this as any).dueSoon.length > 0;
+    },
+    budgetVisible(): boolean {
+      return showBudgetPanel((this as any).stage, (this as any).hasBudgetData);
+    },
+    dueVisible(): boolean {
+      return showDuePanel((this as any).stage, (this as any).hasDueItems);
+    },
     /**
      * The top area's numbers. One call into the shared, tested rules so the
      * dashboard can never disagree with the Accounts page about net worth.
@@ -251,18 +375,58 @@ export default {
     (this as any).getDueSoon();
   },
   methods: {
-    handleUpdateIncomeExpense() {
-      (this as any).getTransactions();
-    },
-    handleUpdateAccountsMethod() {
-      ((this as any).$refs.accountSummary as AccountSummaryRef).accountTotalUpdated();
-    },
+    // ---- Dialog hosts -----------------------------------------------------
+
     openAddAccount() {
-      ((this as any).$refs.accountSummary as AccountSummaryRef).openNewAccountModal();
+      ((this as any).$refs.accountDialog as any)?.openCreate();
     },
-    openNewTransaction() {
-      ((this as any).$refs.tableData as TableDataRef).openCreate();
+    openAddTransaction() {
+      ((this as any).$refs.transactionDialog as any)?.openCreate();
     },
+    openEditTransaction(item: Transaction) {
+      ((this as any).$refs.transactionDialog as any)?.openEdit(item);
+    },
+    openDeleteTransaction(item: Transaction) {
+      ((this as any).$refs.transactionDialog as any)?.openDelete(item);
+    },
+    handleImportStatement() {
+      // In no-accounts the upload panel is hidden until this secondary action.
+      // In later stages it is already on the page, so bring it into view.
+      (this as any).showUploadPanel = true;
+      if ((this as any).stage === 'no-accounts') return;
+      (this as any).$nextTick(() => {
+        const panel = (this as any).$refs.uploadPanel;
+        panel?.$el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      });
+    },
+    handleAccountSaved() {
+      (this as any).getAccounts();
+      (this as any).getTransactions();
+      (this as any).refreshAccountSummary();
+    },
+    handleAccountDeleted() {
+      (this as any).getAccounts();
+      (this as any).getTransactions();
+      (this as any).refreshAccountSummary();
+    },
+    handleTransactionSaved() {
+      (this as any).getTransactions();
+      (this as any).getAccounts();
+      (this as any).getBudgetSummary();
+      (this as any).refreshAccountSummary();
+    },
+    handleTransactionDeleted() {
+      (this as any).getTransactions();
+      (this as any).getAccounts();
+      (this as any).getBudgetSummary();
+      (this as any).refreshAccountSummary();
+    },
+    refreshAccountSummary() {
+      ((this as any).$refs.accountSummary as AccountSummaryRef | undefined)?.accountTotalUpdated?.();
+    },
+
+    // ---- Account filter ---------------------------------------------------
+
     handleAllAccountSelected() {
       (this as any).accountSelected = null;
       (this as any).getTransactions();
@@ -274,7 +438,17 @@ export default {
     handleAccountsModified(accs: Array<Account>) {
       (this as any).accounts = accs;
     },
-    getTransactions() {
+
+    // ---- Data -------------------------------------------------------------
+
+    /**
+     * `showLoading` is only for the first load and explicit retries. Filter and
+     * mutation refreshes keep the current stage so the page does not flash a
+     * loading card on every account click.
+     */
+    getTransactions(showLoading = false) {
+      if (showLoading) (this as any).transactionsState = 'loading';
+      (this as any).transactionsError = '';
       const accountId = (this as any).accountSelected === null
         ? '0'
         : (this as any).accountSelected.id;
@@ -284,21 +458,27 @@ export default {
       )
         .then((transactions) => {
           (this as any).transactions = transactions;
+          (this as any).transactionsState = 'ready';
         })
         .catch((error) => {
-          console.log('ERROR', error);
+          (this as any).transactionsError = error?.response?.data?.error
+            || 'Could not load your transactions.';
+          (this as any).transactionsState = 'error';
         });
-      // Also fetch accounts
-      (this as any).getAccounts();
     },
-    getAccounts() {
+    getAccounts(showLoading = false) {
+      if (showLoading) (this as any).accountsState = 'loading';
+      (this as any).accountsError = '';
       axios.get(`/accounts/details/${(this as any).userData.user.username}/0`)
         .then((response) => {
           (this as any).accounts = response.data;
+          (this as any).accountsState = 'ready';
           (this as any).redirectLegacyReviewLink();
         })
         .catch((error) => {
-          console.log('ERROR fetching accounts:', error);
+          (this as any).accountsError = error?.response?.data?.error
+            || 'Could not load your accounts.';
+          (this as any).accountsState = 'error';
         });
     },
     redirectLegacyReviewLink() {
@@ -348,6 +528,31 @@ export default {
   border: 1px solid var(--bb-border-soft, #f3f4f6);
   border-radius: 1rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* Loading and fetch-error cards: one compact row, not a dashboard skeleton. */
+.dashboard-state-card {
+  align-items: center;
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.dashboard-state-card > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dashboard-inline-error {
+  align-items: center;
+  background: var(--bb-surface-soft, #f9fafb);
+  border: 1px dashed var(--bb-border-strong, #e5e7eb);
+  border-radius: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1.25rem;
 }
 
 .dashboard-section-header,
@@ -469,14 +674,6 @@ export default {
   margin: 0;
 }
 
-.dashboard-metric-label {
-  color: var(--bb-text-muted, #6b7280);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  margin-bottom: 0.5rem;
-}
-
 .chart-period-select {
   width: fit-content;
   max-width: 180px;
@@ -487,6 +684,11 @@ export default {
 }
 
 @media (max-width: 640px) {
+  .dashboard-state-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .dashboard-analysis-body :deep(.chart-container) {
     flex-direction: column;
   }
@@ -500,6 +702,5 @@ export default {
     max-width: none;
     width: 100%;
   }
-
 }
 </style>

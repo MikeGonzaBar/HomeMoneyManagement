@@ -78,9 +78,23 @@
       </section>
     </main>
 
-    <v-dialog v-model="dialog" max-width="520">
+    <v-dialog v-model="dialog" max-width="520" persistent aria-labelledby="budget-dialog-title"
+      aria-describedby="budget-dialog-subtitle">
       <v-card rounded="lg">
-        <v-card-title class="pa-5">{{ editingId ? 'Edit Budget' : 'New Budget' }}</v-card-title>
+        <v-card-title class="pa-5">
+          <div class="d-flex align-center">
+            <div class="min-w-0">
+              <h2 id="budget-dialog-title" class="text-h6 font-weight-bold mb-0">
+                {{ editingId ? 'Edit Budget' : 'New Budget' }}
+              </h2>
+              <p id="budget-dialog-subtitle" class="text-caption text-grey-darken-1 mb-0">
+                Set a monthly limit for this budget.
+              </p>
+            </div>
+            <v-btn icon="mdi-close" variant="text" class="ms-auto" aria-label="Close budget dialog"
+              @click="closeDialog" />
+          </div>
+        </v-card-title>
         <v-card-text class="pa-5 pt-0">
           <v-select v-model="form.scope" :items="scopeOptions" label="Scope" class="mb-3"></v-select>
           <v-select v-if="form.scope === 'category'" v-model="form.category" :items="categories" label="Category" class="mb-3"></v-select>
@@ -103,6 +117,7 @@ import { getStoredSession } from '@/services/session'
 import { monthLocalKey } from '@/services/calendarDate'
 import AppHeader from '@/components/AppHeader.vue'
 import { BUDGET_CATEGORIES } from '@/constants/taxonomy'
+import { watchModalA11y } from '@/composables/useModalA11y'
 
 interface Budget {
   id: number
@@ -153,6 +168,12 @@ export default defineComponent({
     totalRemaining(): number {
       return this.totalLimit - this.totalSpent
     },
+  },
+  created() {
+    (this as any).__stopModalA11y = watchModalA11y('budget-dialog', () => Boolean((this as any).dialog));
+  },
+  beforeUnmount() {
+    (this as any).__stopModalA11y?.();
   },
   mounted() {
     const session = getStoredSession()
