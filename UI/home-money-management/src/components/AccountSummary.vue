@@ -10,7 +10,8 @@
                 </p>
             </div>
             <div class="d-flex align-center ga-2">
-                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="openNewAccountModal">
+                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-plus"
+                    @click="$emit('requestAddAccount')">
                     Add account
                 </v-btn>
                 <v-btn size="small" variant="text" prepend-icon="mdi-refresh" :loading="loading" @click="loadAccounts">
@@ -39,7 +40,8 @@
             <v-icon size="40" color="grey-lighten-1" class="mb-2">mdi-wallet-outline</v-icon>
             <p class="font-semibold text-gray-900 mb-1">No accounts yet</p>
             <p class="text-sm text-gray-500 mb-3">Add your first account to see it grouped here.</p>
-            <v-btn color="primary" variant="flat" rounded="lg" size="small" @click="openNewAccountModal">Add account</v-btn>
+            <v-btn color="primary" variant="flat" rounded="lg" size="small"
+                @click="$emit('requestAddAccount')">Add account</v-btn>
         </div>
 
         <p v-else-if="loading" class="account-summary__empty text-sm text-gray-500">Loading accounts…</p>
@@ -91,7 +93,7 @@
                             </p>
                         </div>
                         <v-btn icon size="x-small" variant="text" :aria-label="`Edit ${acc.account_name}`"
-                            @click="editAccount(acc, accounts.indexOf(acc))">
+                            @click="editAccount(acc)">
                             <v-icon size="16">mdi-pencil</v-icon>
                         </v-btn>
 
@@ -146,166 +148,15 @@
         </p>
     </div>
 
-    <v-dialog v-model="newAccountModalVisible" max-width="500px" persistent>
-        <v-card class="modern-dialog" rounded="xl">
-            <v-card-title class="pa-6 pb-2">
-                <div class="d-flex align-center">
-                    <v-avatar size="40" class="me-3 budget-gradient">
-                        <v-icon color="white">mdi-plus</v-icon>
-                    </v-avatar>
-                    <div>
-                        <h3 class="text-h5 font-weight-bold budget-text-gradient mb-0">New Account</h3>
-                        <p class="text-caption text-grey-darken-1 mb-0">Create a new financial account</p>
-                    </div>
-                </div>
-            </v-card-title>
-            <v-card-text class="pa-6 pt-2">
-                <v-container class="pa-0">
-                    <v-row>
-                        <v-col cols="12">
-                            <v-select v-model="newAccountType" :items="accountTypeOptions" label="Account Type"
-                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-credit-card"></v-select>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model="newBankName" label="Bank Name"
-                                :disabled="isNewAccountCash" variant="outlined" rounded="lg"
-                                prepend-inner-icon="mdi-bank"></v-text-field>
-                        </v-col>
-                    </v-row>
-                    <v-row v-if="isNewAccountCredit">
-                        <v-col cols="12">
-                            <v-alert type="warning" variant="tonal" class="mb-0">
-                                <small>Card purchases are recorded as <strong>expenses</strong>. Card payments are
-                                    <strong>transfers</strong> from a bank account, not income.</small>
-                            </v-alert>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model.number="newTotal" label="Initial Balance" type="number" step="0.01"
-                                :disabled="isNewAccountCredit" variant="outlined" rounded="lg"
-                                hint="Optional — leave at $0.00 when the account has no opening balance."
-                                persistent-hint prepend-inner-icon="mdi-currency-usd"></v-text-field>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model="newNickname" label="Account Name" variant="outlined" rounded="lg"
-                                prepend-inner-icon="mdi-account"></v-text-field>
-                        </v-col>
-                    </v-row>
-                </v-container>
-            </v-card-text>
-            <v-card-actions class="pa-6 pt-0">
-                <span v-if="!newAccountIsValid" class="text-caption text-grey-darken-1 me-auto">
-                    Choose an account type and enter an account name{{ isNewAccountCash ? '.' : ' and bank name.' }}
-                </span>
-                <v-spacer></v-spacer>
-                <v-btn variant="outlined" @click="closeNewAccountModal" class="me-2" rounded="lg">
-                    Cancel
-                </v-btn>
-                <v-btn color="primary" @click="createNewAccount"
-                    :disabled="!newAccountIsValid"
-                    rounded="lg">
-                    Create Account
-                </v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
-
-    <v-dialog v-model="editAccountModalVisible" max-width="500px" persistent>
-        <v-card class="modern-dialog" rounded="xl">
-            <v-card-title class="pa-6 pb-2">
-                <div class="d-flex align-center">
-                    <v-avatar size="40" class="me-3 budget-gradient">
-                        <v-icon color="white">mdi-pencil</v-icon>
-                    </v-avatar>
-                    <div>
-                        <h3 class="text-h5 font-weight-bold budget-text-gradient mb-0">Edit Account</h3>
-                        <p class="text-caption text-grey-darken-1 mb-0">Modify account details</p>
-                    </div>
-                </div>
-            </v-card-title>
-            <v-card-text class="pa-6 pt-2">
-                <v-container class="pa-0">
-                    <v-row>
-                        <v-col cols="12">
-                            <v-select v-model="editAccountType" :items="accountTypeOptions" label="Account Type"
-                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-credit-card"></v-select>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model="editBankName" label="Bank Name"
-                                :disabled="editAccountType === 'Efectivo' || editAccountType === 'Cash'"
-                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-bank"></v-text-field>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model="editTotal"
-                                :label="(editAccountType === 'Crédito' || editAccountType === 'Credit Card' || editAccountType === 'Credit') ? 'Available Credit' : 'Current Balance'"
-                                type="number" step="0.01" :disabled="false" variant="outlined" rounded="lg"
-                                prepend-inner-icon="mdi-currency-usd"
-                                :hint="(editAccountType === 'Crédito' || editAccountType === 'Credit Card' || editAccountType === 'Credit') ? 'For credit cards, this is your available credit (limit - used)' : ''"
-                                persistent-hint></v-text-field>
-                        </v-col>
-                    </v-row>
-                    <v-row
-                        v-if="editAccountType === 'Crédito' || editAccountType === 'Credit Card' || editAccountType === 'Credit'">
-                        <v-col cols="12">
-                            <v-text-field v-model="editCreditLimit" label="Credit Limit" type="number" step="0.01"
-                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-credit-card-lock"
-                                hint="Set the credit limit for this credit card" persistent-hint></v-text-field>
-                            <!-- Show calculated used credit -->
-                            <v-alert v-if="editCreditLimit && editTotal !== null && editTotal !== undefined" type="info"
-                                variant="tonal" density="compact" class="mt-2">
-                                <div class="d-flex justify-space-between align-center">
-                                    <span class="text-caption">Used Credit:</span>
-                                    <span class="font-weight-bold">
-                                        ${{ ((editCreditLimit || 0) - (editTotal || 0)).toLocaleString('en-US', {
-                                            minimumFractionDigits: 2, maximumFractionDigits: 2
-                                        }) }}
-                                    </span>
-                                </div>
-                                <div class="text-caption text-grey-darken-1 mt-1">
-                                    Formula: Limit - Available = Used
-                                </div>
-                            </v-alert>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col cols="12">
-                            <v-text-field v-model="editNickname" label="Account Name" variant="outlined" rounded="lg"
-                                prepend-inner-icon="mdi-account"></v-text-field>
-                        </v-col>
-                    </v-row>
-                </v-container>
-            </v-card-text>
-            <v-card-actions class="pa-6 pt-0">
-                <v-btn color="error" @click="deleteAccount" variant="outlined" class="me-2" rounded="lg">
-                    <v-icon left>mdi-delete</v-icon>
-                    Delete
-                </v-btn>
-                <v-spacer></v-spacer>
-                <v-btn variant="outlined" @click="closeEditAccountModal" class="me-2" rounded="lg">
-                    Cancel
-                </v-btn>
-                <v-btn color="primary" @click="sendUpdateAccount" rounded="lg">
-                    Update Account
-                </v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
+    <AccountDialog ref="accountDialog" :username="userData?.user?.username || ''" @saved="handleAccountSaved"
+        @deleted="handleAccountDeleted" />
 </template>
 
 <script lang="ts">
 import axios from '@/services/api';
 import { GROUP_ICONS, groupAccounts, netWorthContribution } from '@/services/accountGroups';
 import BankLogo from '@/components/BankLogo.vue';
-import { ACCOUNT_TYPES } from '@/constants/taxonomy';
+import AccountDialog from '@/components/AccountDialog.vue';
 import type { GroupKey, SnapshotAccount } from '@/services/accountGroups';
 // import Vue from 'vue';
 type Account = SnapshotAccount;
@@ -316,19 +167,6 @@ interface Data {
     loading: boolean;
     loadError: string;
     accounts: Account[];
-    newAccountModalVisible: boolean;
-    editAccountModalVisible: boolean;
-    editAccountId: number;
-    editAccountIndex: number;
-    editAccountType: string;
-    editBankName: string;
-    editTotal: number;
-    editNickname: string;
-    editCreditLimit: number | null;
-    newAccountType: string;
-    newBankName: string;
-    newTotal: number;
-    newNickname: string;
 }
 
 interface ComponentInstance extends Data {
@@ -344,17 +182,10 @@ interface ComponentInstance extends Data {
     getUsedCredit(account: Account): number;
     isCreditCard(account: Account): boolean;
     hasStatementDetail(account: Account): boolean;
-    isNewAccountCash: boolean;
-    isNewAccountCredit: boolean;
-    newAccountIsValid: boolean;
-    deleteAccount(): void;
     accountTotalUpdated(): void;
-    sendUpdateAccount(): void;
-    editAccount(acc: any, index: number): void;
-    closeEditAccountModal(): void;
-    closeNewAccountModal(): void;
-    resetNewAccountForm(): void;
-    createNewAccount(): void;
+    editAccount(acc: any): void;
+    handleAccountSaved(): void;
+    handleAccountDeleted(): void;
     selectAccount(account: Account): void;
     toggleGroup(key: GroupKey): void;
     formatMoney(value: number): string;
@@ -365,7 +196,7 @@ interface ComponentInstance extends Data {
 
 export default {
     name: 'AccountSummary',
-  components: { BankLogo },
+    components: { BankLogo, AccountDialog },
     props: {
         userData: {
             type: Object,
@@ -380,20 +211,6 @@ export default {
         loading: true,
         loadError: '',
         accounts: [],
-        newAccountModalVisible: false,
-        editAccountModalVisible: false,
-        editAccountId: 0,
-        editAccountIndex: 0,
-        editAccountType: '',
-        editBankName: '',
-        editTotal: 0.0,
-        editNickname: '',
-        editCreditLimit: null as number | null,
-        newAccountType: '',
-        newBankName: '',
-        newTotal: 0.0,
-        newNickname: ''
-
     }),
     mounted(this: ComponentInstance) {
         (this as any).loadAccounts();
@@ -550,114 +367,24 @@ export default {
             return ['Crédito', 'Credit Card', 'Credit'].includes(account.account_type.replace(/\s+Account$/i, '').trim());
         },
 
-        deleteAccount(this: ComponentInstance) {
-            axios.delete(`/accounts/delete/${this.userData.user.username}/${this.editAccountId}/`).then(() => {
-                this.editAccountModalVisible = false;
-                // Refetch rather than location.reload(): a full reload throws away
-                // the page the user came from and every filter they set.
-                (this as any).loadAccounts();
-            }).catch((error: any) => {
-                this.loadError = error?.response?.data?.error || 'Could not delete that account.';
-            });
-        },
-
         accountTotalUpdated(this: ComponentInstance) {
             (this as any).loadAccounts();
         },
 
-        sendUpdateAccount(this: ComponentInstance) {
-            const editedAccount: any = {
-                id: this.editAccountId,
-                account_type: this.editAccountType,
-                bank: this.editBankName,
-                total: this.editTotal,
-                account_name: this.editNickname
-            }
-
-            // Add credit_limit if it's a credit card account
-            if (this.editAccountType === 'Crédito' || this.editAccountType === 'Credit Card' || this.editAccountType === 'Credit') {
-                editedAccount.credit_limit = this.editCreditLimit || null;
-            } else {
-                // Clear credit_limit for non-credit card accounts
-                editedAccount.credit_limit = null;
-            }
-
-            axios.patch(`/accounts/details/${this.userData.user.username}/${this.editAccountId}/`, editedAccount).then(() => {
-                this.editAccountModalVisible = false;
-                (this as any).loadAccounts();
-            }).catch((error: any) => {
-                this.loadError = error?.response?.data?.error || 'Could not update that account.';
-            });
-
+        /** Open the shared dialog in edit mode; it owns the form and the API call. */
+        editAccount(this: ComponentInstance, acc: any) {
+            ((this as any).$refs.accountDialog as any)?.openEdit(acc);
         },
-        editAccount(this: ComponentInstance, acc: any, index: number) {
-            this.editAccountModalVisible = true;
-            this.editAccountType = acc.account_type;
-            this.editBankName = acc.bank;
-            this.editTotal = acc.total;
-            this.editNickname = acc.account_name;
-            this.editAccountId = acc.id;
-            this.editAccountIndex = index;
-            // Set credit_limit if available, otherwise null
-            this.editCreditLimit = acc.credit_limit || null;
+        handleAccountSaved(this: ComponentInstance) {
+            // Refetch rather than patching the local list: the API recomputes
+            // card balances when the limit changes.
+            (this as any).loadAccounts();
         },
-        closeEditAccountModal(this: ComponentInstance) {
-            this.editAccountModalVisible = false;
-            // Reset credit limit when closing
-            this.editCreditLimit = null;
+        handleAccountDeleted(this: ComponentInstance) {
+            (this as any).loadAccounts();
         },
-        openNewAccountModal(this: ComponentInstance) {
-            this.resetNewAccountForm();
-            this.newAccountModalVisible = true;
-        },
-        closeNewAccountModal(this: ComponentInstance) {
-            this.newAccountModalVisible = false;
-            this.resetNewAccountForm();
-        },
-        resetNewAccountForm(this: ComponentInstance) {
-            this.newAccountType = '';
-            this.newBankName = '';
-            this.newTotal = 0.0;
-            this.newNickname = '';
-        },
-        createNewAccount(this: ComponentInstance) {
-            if (!this.newAccountIsValid) return;
-            if (this.isNewAccountCash) {
-                this.newBankName = 'Efectivo';
-            }
-            if (this.isNewAccountCredit) {
-                this.newTotal = 0.0;
-            }
-            axios.post(`/accounts/`, {
-                account_type: this.newAccountType,
-                bank: this.newBankName,
-                total: this.newTotal,
-                account_name: this.newNickname
-            }).then(() => {
-                this.newAccountModalVisible = false;
-                this.resetNewAccountForm();
-                (this as any).loadAccounts();
-            }).catch((error: any) => {
-                this.loadError = error?.response?.data?.error || 'Could not create that account.';
-            });
-        }
     },
     computed: {
-        /** Keep create-account requirements aligned with the account semantics.
-         * A zero opening balance is valid; only the identifying fields are required. */
-        isNewAccountCash(this: ComponentInstance): boolean {
-            return ['Efectivo', 'Cash'].includes(this.newAccountType);
-        },
-        isNewAccountCredit(this: ComponentInstance): boolean {
-            return ['Crédito', 'Credit Card', 'Credit'].includes(this.newAccountType);
-        },
-        newAccountIsValid(this: ComponentInstance): boolean {
-            return Boolean(
-                this.newAccountType
-                && this.newNickname.trim()
-                && (this.isNewAccountCash || this.newBankName.trim())
-            );
-        },
         /** Exposed so the template can pick a group's icon without importing. */
         GROUP_ICONS(this: ComponentInstance) {
             return GROUP_ICONS;
@@ -689,14 +416,8 @@ export default {
             }
             return items;
         },
-        accountTypeOptions(this: ComponentInstance): Array<{ title: string; value: string }> {
-            // Shared canonical list; see @/constants/taxonomy. Credit-card
-            // synonyms ("Crédito"/"Credit") are handled by the API normalizer,
-            // so they are not listed as separate selectable types here.
-            return ACCOUNT_TYPES;
-        }
     },
-    emits: ['accountSelected', 'allAccountSelected', 'accountsModified'],
+    emits: ['accountSelected', 'allAccountSelected', 'accountsModified', 'requestAddAccount'],
     watch: {
         accounts: {
             handler(this: ComponentInstance) {

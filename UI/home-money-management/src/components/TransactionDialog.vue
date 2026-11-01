@@ -1,76 +1,108 @@
 <template>
     <div>
         <!-- Create / edit transaction -->
-        <v-dialog v-model="dialog" :max-width="$vuetify.display.mobile ? '95%' : '600px'" persistent>
+        <v-dialog v-model="dialog" :max-width="$vuetify.display.mobile ? '95%' : '600px'" persistent
+            aria-labelledby="transaction-dialog-title" aria-describedby="transaction-dialog-subtitle">
             <v-card class="modern-dialog" rounded="xl">
                 <v-card-title class="pa-6 pb-2">
                     <div class="d-flex align-center">
                         <v-avatar size="40" class="me-3 budget-gradient">
                             <v-icon color="white">{{ editedItem.id ? 'mdi-pencil' : 'mdi-plus' }}</v-icon>
                         </v-avatar>
-                        <div>
-                            <h3 class="text-h5 font-weight-bold budget-text-gradient mb-0">{{ formTitle }}</h3>
-                            <p class="text-caption text-grey-darken-1 mb-0">Enter transaction details</p>
+                        <div class="min-w-0">
+                            <h3 id="transaction-dialog-title" class="text-h5 font-weight-bold budget-text-gradient mb-0">
+                                {{ formTitle }}
+                            </h3>
+                            <p id="transaction-dialog-subtitle" class="text-caption text-grey-darken-1 mb-0">
+                                Enter transaction details
+                            </p>
                         </div>
+                        <v-btn icon="mdi-close" variant="text" class="ms-auto"
+                            aria-label="Close transaction dialog" @click="close" />
                     </div>
                 </v-card-title>
                 <v-card-text class="pa-6 pt-2">
                     <v-container class="pa-0">
-                        <v-row>
+                        <v-row dense>
                             <v-col cols="12" md="6">
-                                <v-select v-model="editedItem.transaction_type" label="Transaction Type"
-                                    :items="transactionTypes" variant="outlined" rounded="lg"></v-select>
+                                <v-select v-model="editedItem.transaction_type" label="Transaction type"
+                                    :items="transactionTypes" variant="outlined" rounded="lg" required
+                                    :error-messages="fieldError('transaction_type')"
+                                    @update:model-value="touched.transaction_type = true"></v-select>
                             </v-col>
                             <v-col cols="12" md="6">
                                 <v-text-field v-model="editedItem.date" label="Date" type="date" variant="outlined"
-                                    rounded="lg"></v-text-field>
+                                    rounded="lg" required :error-messages="fieldError('date')"
+                                    @blur="touched.date = true"></v-text-field>
                             </v-col>
                         </v-row>
-                        <v-row>
+                        <v-row dense>
                             <v-col cols="12" md="8">
-                                <v-text-field v-model="editedItem.title" label="Transaction Title" variant="outlined"
-                                    rounded="lg"></v-text-field>
+                                <v-text-field v-model="editedItem.title" label="Transaction title" variant="outlined"
+                                    rounded="lg" required :error-messages="fieldError('title')"
+                                    @blur="touched.title = true"></v-text-field>
                             </v-col>
                             <v-col cols="12" md="4">
-                                <v-text-field v-model="editedItem.total" label="Amount" type="number" step="0.01"
-                                    variant="outlined" rounded="lg"
-                                    prepend-inner-icon="mdi-currency-usd"></v-text-field>
+                                <v-text-field v-model="editedItem.total" label="Amount" type="number" min="0.01"
+                                    step="0.01" inputmode="decimal" variant="outlined" rounded="lg"
+                                    prepend-inner-icon="mdi-currency-usd" required
+                                    :error-messages="fieldError('total')" @blur="touched.total = true"></v-text-field>
                             </v-col>
                         </v-row>
-                        <v-row v-if="editedItem.transaction_type === 'Transfer'">
+                        <v-alert v-if="transferNeedsSecondAccount" type="info" variant="tonal" density="compact"
+                            class="mb-4">
+                            A transfer needs two accounts. Add another account before recording this transfer.
+                        </v-alert>
+                        <v-row v-if="editedItem.transaction_type === 'Transfer'" dense>
                             <v-col cols="12" md="6">
-                                <v-select v-model="editedItem.from_account_id" label="From Account"
+                                <v-select v-model="editedItem.from_account_id" label="From account"
                                     :items="internalAccounts" item-title="title" item-value="value"
-                                    variant="outlined" rounded="lg"
-                                    prepend-inner-icon="mdi-bank-transfer-out"></v-select>
+                                    variant="outlined" rounded="lg" required
+                                    prepend-inner-icon="mdi-bank-transfer-out"
+                                    :error-messages="fieldError('from_account_id')"
+                                    @update:model-value="touched.from_account_id = true"></v-select>
                             </v-col>
                             <v-col cols="12" md="6">
-                                <v-select v-model="editedItem.to_account_id" label="To Account"
+                                <v-select v-model="editedItem.to_account_id" label="To account"
                                     :items="internalAccounts" item-title="title" item-value="value"
-                                    variant="outlined" rounded="lg"
-                                    prepend-inner-icon="mdi-bank-transfer-in"></v-select>
+                                    variant="outlined" rounded="lg" required
+                                    prepend-inner-icon="mdi-bank-transfer-in"
+                                    :error-messages="fieldError('to_account_id')"
+                                    @update:model-value="touched.to_account_id = true"></v-select>
                             </v-col>
                         </v-row>
-                        <v-row v-else>
+                        <v-row v-else dense>
                             <v-col cols="12" md="6">
                                 <v-select v-model="editedItem.account_id" label="Account" :items="internalAccounts"
-                                    item-title="title" item-value="value" variant="outlined" rounded="lg"
-                                    prepend-inner-icon="mdi-bank"></v-select>
+                                    item-title="title" item-value="value" variant="outlined" rounded="lg" required
+                                    prepend-inner-icon="mdi-bank" :error-messages="fieldError('account_id')"
+                                    @update:model-value="touched.account_id = true"></v-select>
                             </v-col>
                             <v-col cols="12" md="6">
                                 <v-select v-model="editedItem.category" label="Category" :items="categories"
-                                    variant="outlined" rounded="lg" prepend-inner-icon="mdi-tag"></v-select>
+                                    variant="outlined" rounded="lg" required prepend-inner-icon="mdi-tag"
+                                    :error-messages="fieldError('category')"
+                                    @update:model-value="touched.category = true"></v-select>
                             </v-col>
                         </v-row>
                     </v-container>
+
+                    <v-alert v-if="saveError" type="error" variant="tonal" density="compact" class="mt-2">
+                        {{ saveError }}
+                    </v-alert>
                 </v-card-text>
-                <v-card-actions class="pa-6 pt-0">
+                <v-card-actions class="pa-6 pt-0 flex-wrap">
+                    <span v-if="missingSummary" id="transaction-missing"
+                        class="transaction-dialog__missing text-caption text-grey-darken-1" aria-live="polite">
+                        {{ missingSummary }}
+                    </span>
                     <v-spacer></v-spacer>
-                    <v-btn variant="outlined" @click="close" class="me-2" rounded="lg">
+                    <v-btn variant="outlined" @click="close" class="me-2" rounded="lg" :disabled="saving">
                         Cancel
                     </v-btn>
-                    <v-btn color="primary" @click="save" :disabled="!isFormValid" rounded="lg"
-                        class="smooth-transition">
+                    <v-btn color="primary" @click="save" :disabled="!isFormValid || saving" :loading="saving"
+                        rounded="lg" class="smooth-transition"
+                        :aria-describedby="missingSummary ? 'transaction-missing' : undefined">
                         {{ editedItem.id ? 'Update' : 'Create' }}
                     </v-btn>
                 </v-card-actions>
@@ -78,28 +110,35 @@
         </v-dialog>
 
         <!-- Delete confirmation -->
-        <v-dialog v-model="dialogDelete" max-width="500px" persistent>
+        <v-dialog v-model="dialogDelete" max-width="500px" persistent aria-labelledby="transaction-delete-title">
             <v-card class="modern-dialog" rounded="xl">
                 <v-card-title class="pa-6 pb-2">
                     <div class="d-flex align-center">
                         <v-avatar size="40" class="me-3 bg-error">
                             <v-icon color="white">mdi-delete</v-icon>
                         </v-avatar>
-                        <div>
-                            <h3 class="text-h5 font-weight-bold text-error mb-0">Delete Transaction</h3>
+                        <div class="min-w-0">
+                            <h3 id="transaction-delete-title" class="text-h5 font-weight-bold text-error mb-0">
+                                Delete Transaction
+                            </h3>
                             <p class="text-caption text-grey-darken-1 mb-0">This action cannot be undone</p>
                         </div>
+                        <v-btn icon="mdi-close" variant="text" class="ms-auto"
+                            aria-label="Close delete confirmation" @click="closeDelete" />
                     </div>
                 </v-card-title>
                 <v-card-text class="pa-6 pt-2">
                     <p class="text-body-1">Are you sure you want to delete this transaction?</p>
+                    <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mt-3">
+                        {{ deleteError }}
+                    </v-alert>
                 </v-card-text>
                 <v-card-actions class="pa-6 pt-0">
                     <v-spacer></v-spacer>
-                    <v-btn variant="outlined" @click="closeDelete" class="me-2" rounded="lg">
+                    <v-btn variant="outlined" @click="closeDelete" class="me-2" rounded="lg" :disabled="deleting">
                         Cancel
                     </v-btn>
-                    <v-btn color="error" @click="confirmDelete" rounded="lg">
+                    <v-btn color="error" @click="confirmDelete" :loading="deleting" rounded="lg">
                         Delete
                     </v-btn>
                 </v-card-actions>
@@ -111,33 +150,54 @@
 <script lang="ts">
 import axios from '@/services/api';
 import { CATEGORIES, TRANSACTION_TYPES } from '@/constants/taxonomy';
+import { todayLocalISO } from '@/services/calendarDate';
+import {
+    blankTransactionDraft,
+    isTransactionFormValid,
+    missingTransactionFields,
+    missingTransactionSummary,
+    newTransactionDraft,
+} from '@/services/transactionForm';
+import type { TransactionDraft } from '@/services/transactionForm';
+import { watchModalA11y } from '@/composables/useModalA11y';
 
-interface Transaction {
-    id: number;
-    transaction_type: string;
-    category: string;
-    date: string;
-    title: string;
-    total: number;
-    owner_id: string;
-    account_id: string;
-    from_account_id?: string;
-    to_account_id?: string;
-}
+interface Transaction extends TransactionDraft { }
 
 interface Account {
     id: number;
     account_name: string;
 }
 
+interface TouchedFields {
+    transaction_type: boolean;
+    date: boolean;
+    title: boolean;
+    total: boolean;
+    account_id: boolean;
+    category: boolean;
+    from_account_id: boolean;
+    to_account_id: boolean;
+}
+
+const blankTouched = (): TouchedFields => ({
+    transaction_type: false,
+    date: false,
+    title: false,
+    total: false,
+    account_id: false,
+    category: false,
+    from_account_id: false,
+    to_account_id: false,
+});
+
 /**
  * Shared create / edit / delete dialog for transactions.
  *
- * Owned by the pages that need it (the dashboard table and the Transactions
- * page) so the form, validation and API calls live in exactly one place.
+ * Owned by the pages that need it (the dashboard and the Transactions page) so
+ * the form, validation and API calls live in exactly one place.
  * Call `openCreate()`, `openEdit(item)` or `openDelete(item)` through a template
- * ref. Emits `saved` (`{ transaction, isNew }`) and `deleted` (`{ id }`) so the
- * host can refresh its list.
+ * ref. Emits `saved` (`{ transaction, isNew }`), `deleted` (`{ id }`) and
+ * `requestAddAccount` when there is no account to record against.
  */
 export default {
     name: 'TransactionDialog',
@@ -151,35 +211,17 @@ export default {
             default: '',
         },
     },
-    emits: ['saved', 'deleted'],
+    emits: ['saved', 'deleted', 'requestAddAccount'],
     data() {
         return {
             dialog: false,
             dialogDelete: false,
-            editedItem: {
-                id: 0,
-                owner_id: '',
-                account_id: '',
-                title: '',
-                category: '',
-                date: '',
-                total: 0,
-                transaction_type: '',
-                from_account_id: '',
-                to_account_id: '',
-            } as Transaction,
-            defaultItem: {
-                id: 0,
-                owner_id: '',
-                account_id: '',
-                title: '',
-                category: '',
-                date: '',
-                total: 0,
-                transaction_type: '',
-                from_account_id: '',
-                to_account_id: '',
-            } as Transaction,
+            saving: false,
+            deleting: false,
+            saveError: '',
+            deleteError: '',
+            touched: blankTouched(),
+            editedItem: blankTransactionDraft() as Transaction,
             // Sorted copy so the in-place sort never touches the shared list.
             categories: [...CATEGORIES].sort(),
             transactionTypes: TRANSACTION_TYPES,
@@ -196,21 +238,47 @@ export default {
             }));
         },
         isFormValid(): boolean {
-            const item = (this as any).editedItem;
-            // Transfers do not show a category selector. They always use the
-            // ledger category "Account Transfer", so do not block a complete
-            // transfer form because that hidden field is blank.
-            const hasCategory = item.transaction_type === 'Transfer' || !!item.category;
-            const base = !!item.transaction_type && hasCategory && !!item.date && !!item.title && Number(item.total) > 0;
-            if (item.transaction_type === 'Transfer') {
-                return base && !!item.from_account_id && !!item.to_account_id && item.from_account_id !== item.to_account_id;
-            }
-            return base && !!item.account_id;
+            return isTransactionFormValid((this as any).editedItem, (this as any).accounts);
+        },
+        missingSummary(): string {
+            return missingTransactionSummary((this as any).editedItem, (this as any).accounts);
+        },
+        transferNeedsSecondAccount(): boolean {
+            return (this as any).editedItem.transaction_type === 'Transfer'
+                && ((this as any).accounts as Account[]).length < 2;
         },
     },
+    created() {
+        (this as any).__stopModalA11y = watchModalA11y(
+            'transaction-dialog',
+            () => Boolean((this as any).dialog || (this as any).dialogDelete),
+        );
+    },
+    beforeUnmount() {
+        (this as any).__stopModalA11y?.();
+    },
     methods: {
-        openCreate() {
-            (this as any).editedItem = { ...(this as any).defaultItem };
+        /**
+         * `preferredAccountId` lets the host reopen the form with the account
+         * that was just created from the zero-account intercept preselected,
+         * even when there is more than one account.
+         */
+        openCreate(preferredAccountId?: number | string | null) {
+            // Never open a blank, permanently-disabled form. Ask the host to
+            // collect an account first; it can reopen this dialog afterwards.
+            if (!(this as any).accounts || (this as any).accounts.length === 0) {
+                (this as any).$emit('requestAddAccount');
+                return;
+            }
+            const draft = newTransactionDraft((this as any).accounts, todayLocalISO());
+            if (preferredAccountId !== undefined && preferredAccountId !== null && preferredAccountId !== '') {
+                const match = ((this as any).accounts as Account[])
+                    .find((account) => String(account.id) === String(preferredAccountId));
+                if (match) draft.account_id = String(match.id);
+            }
+            (this as any).editedItem = draft;
+            (this as any).touched = blankTouched();
+            (this as any).saveError = '';
             (this as any).dialog = true;
         },
         openEdit(item: Transaction) {
@@ -218,25 +286,69 @@ export default {
             const total = Number(copy.total);
             if (total < 0) copy.total = Math.abs(total);
             (this as any).editedItem = copy;
+            (this as any).touched = blankTouched();
+            (this as any).saveError = '';
             (this as any).dialog = true;
         },
         openDelete(item: Transaction) {
             (this as any).editedItem = { ...item };
+            (this as any).deleteError = '';
             (this as any).dialogDelete = true;
         },
         close() {
             (this as any).dialog = false;
             (this as any).$nextTick(() => {
-                (this as any).editedItem = { ...(this as any).defaultItem };
+                (this as any).editedItem = blankTransactionDraft();
+                (this as any).touched = blankTouched();
+                (this as any).saveError = '';
             });
         },
         closeDelete() {
             (this as any).dialogDelete = false;
             (this as any).$nextTick(() => {
-                (this as any).editedItem = { ...(this as any).defaultItem };
+                (this as any).editedItem = blankTransactionDraft();
+                (this as any).deleteError = '';
             });
         },
+        fieldError(field: keyof TouchedFields): string[] {
+            if (!(this as any).touched[field]) return [];
+            const missing = missingTransactionFields((this as any).editedItem, (this as any).accounts);
+
+            if (field === 'from_account_id') {
+                if (missing.includes('a second account to record a transfer')) {
+                    return ['Add a second account to record a transfer.'];
+                }
+                if (missing.includes('two different accounts')) return ['Choose two different accounts.'];
+                return missing.includes('a from account') ? ['Choose a from account.'] : [];
+            }
+            if (field === 'to_account_id') {
+                if (missing.includes('a second account to record a transfer')) return [];
+                if (missing.includes('two different accounts')) return ['Choose two different accounts.'];
+                return missing.includes('a to account') ? ['Choose a to account.'] : [];
+            }
+
+            const labels: Record<string, string> = {
+                transaction_type: 'a transaction type',
+                date: 'a date',
+                title: 'a title',
+                total: 'an amount greater than zero',
+                account_id: 'an account',
+                category: 'a category',
+            };
+            const messages: Record<string, string> = {
+                transaction_type: 'Choose a transaction type.',
+                date: 'Choose a date.',
+                title: 'Enter a title.',
+                total: 'Enter an amount greater than zero.',
+                account_id: 'Choose an account.',
+                category: 'Choose a category.',
+            };
+            const label = labels[field];
+            const message = messages[field];
+            return label && message && missing.includes(label) ? [message] : [];
+        },
         save() {
+            if (!(this as any).isFormValid || (this as any).saving) return;
             const item: any = { ...(this as any).editedItem };
             item.owner_id = (this as any).username;
             if (item.transaction_type === 'Transfer') {
@@ -250,28 +362,41 @@ export default {
             const request = isNew
                 ? axios.post('/transactions/create/', item)
                 : axios.patch(`/transactions/update/${item.id}/`, item);
+            (this as any).saving = true;
+            (this as any).saveError = '';
             request
                 .then((response: any) => {
                     const transaction = isNew
                         ? response.data
                         : (response.data.updated_transaction ?? response.data);
                     (this as any).$emit('saved', { transaction, isNew });
+                    (this as any).close();
                 })
                 .catch((error: any) => {
-                    console.log(error);
+                    // Keep the dialog and the typed values so the user can retry.
+                    (this as any).saveError = error?.response?.data?.error
+                        || error?.response?.data?.details
+                        || 'Could not save that transaction.';
+                })
+                .finally(() => {
+                    (this as any).saving = false;
                 });
-            (this as any).close();
         },
         confirmDelete() {
             const id = (this as any).editedItem.id;
+            (this as any).deleting = true;
+            (this as any).deleteError = '';
             axios.delete(`/transactions/delete/${id}/`)
                 .then(() => {
                     (this as any).$emit('deleted', { id });
+                    (this as any).closeDelete();
                 })
                 .catch((error: any) => {
-                    console.log(error);
+                    (this as any).deleteError = error?.response?.data?.error || 'Could not delete that transaction.';
+                })
+                .finally(() => {
+                    (this as any).deleting = false;
                 });
-            (this as any).closeDelete();
         },
     },
 };
@@ -282,6 +407,11 @@ export default {
     background: var(--bb-surface, #ffffff);
     border: 1px solid var(--bb-border-soft, #f3f4f6);
     box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+.transaction-dialog__missing {
+    flex: 1 1 auto;
+    min-width: 12rem;
 }
 
 :deep(.v-field) {

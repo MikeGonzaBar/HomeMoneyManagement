@@ -12,7 +12,7 @@
             {{ formatMoney(netWorth) }}</span>
           </p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
           <div class="flex items-center gap-1 rounded-full border border-gray-100 bg-gray-50 p-1" role="group"
             aria-label="Account layout">
             <button type="button" class="accounts-view-button" :class="{ 'is-active': viewMode === 'list' }"
@@ -24,6 +24,9 @@
               <v-icon size="18">mdi-view-grid-outline</v-icon>
             </button>
           </div>
+          <v-btn color="primary" variant="flat" rounded="lg" @click="openAddAccount">
+            <v-icon start>mdi-plus</v-icon>Add account
+          </v-btn>
           <v-btn color="primary" variant="outlined" rounded="lg" :loading="loading" @click="loadAccounts">
             <v-icon start>mdi-refresh</v-icon>Refresh
           </v-btn>
@@ -56,12 +59,13 @@
         <v-btn color="primary" variant="flat" rounded="lg" class="mt-5" @click="loadAccounts">Try again</v-btn>
       </section>
 
-      <!-- Nothing to show yet -->
+      <!-- Nothing to show yet: add here instead of sending the user away. -->
       <section v-else-if="accounts.length === 0" class="accounts-empty">
         <v-icon size="56" color="grey-lighten-1" class="mb-3">mdi-wallet-outline</v-icon>
-        <h2 class="text-lg font-semibold text-gray-900">No accounts yet</h2>
-        <p class="text-gray-500 text-sm mt-1">Add your first account from the dashboard and it will show up here.</p>
-        <v-btn color="primary" variant="flat" rounded="lg" class="mt-5" @click="goToDashboard">Go to dashboard</v-btn>
+        <h2 class="text-lg font-semibold text-gray-900">Add your first account</h2>
+        <p class="text-gray-500 text-sm mt-1">Create an account and it will show up here, grouped by type.</p>
+        <v-btn color="primary" variant="flat" rounded="lg" class="mt-5" @click="openAddAccount">Add account</v-btn>
+        <button type="button" class="accounts-empty__link" @click="goToDashboard">Go to dashboard</button>
       </section>
 
       <!-- Filters matched nothing -->
@@ -133,6 +137,10 @@
                       </p>
                     </template>
                   </div>
+                  <v-btn icon size="small" variant="text" color="primary" :aria-label="`Edit ${card.name}`"
+                    @click="openEditAccount(card.id)">
+                    <v-icon size="18">mdi-pencil</v-icon>
+                  </v-btn>
                 </div>
                 <div class="accounts-card__figures">
                   <div>
@@ -154,6 +162,9 @@
         </section>
       </div>
     </main>
+
+    <AccountDialog ref="accountDialog" :username="userData?.user?.username || ''" @saved="handleAccountSaved"
+      @deleted="handleAccountDeleted" />
   </div>
 </template>
 
@@ -161,6 +172,7 @@
 import axios from '@/services/api';
 import AppHeader from '@/components/AppHeader.vue';
 import BankLogo from '@/components/BankLogo.vue';
+import AccountDialog from '@/components/AccountDialog.vue';
 import { getStoredSession } from '@/services/session';
 import { toMoneyNumber } from '@/services/money';
 import {
@@ -205,7 +217,7 @@ interface GroupModel {
 
 export default {
   name: 'AccountsPage',
-  components: { AppHeader, BankLogo },
+  components: { AppHeader, BankLogo, AccountDialog },
   data() {
     return {
       userData: null as any,
@@ -302,6 +314,25 @@ export default {
       this.$router.push('/');
     },
 
+    openAddAccount(): void {
+      (this.$refs.accountDialog as any)?.openCreate();
+    },
+
+    openEditAccount(id: number): void {
+      const account = this.accounts.find((item: AccountLike) => item.id === id);
+      if (account) (this.$refs.accountDialog as any)?.openEdit(account);
+    },
+
+    // Refetch instead of patching the list: the API recomputes card balances
+    // when a limit changes, and deletion can remove a whole group.
+    handleAccountSaved(): void {
+      this.loadAccounts();
+    },
+
+    handleAccountDeleted(): void {
+      this.loadAccounts();
+    },
+
     formatMoney(value: number): string {
       return `$${toMoneyNumber(value).toLocaleString('en-US', {
         minimumFractionDigits: 2,
@@ -354,6 +385,17 @@ export default {
   flex-direction: column;
   padding: 48px 24px;
   text-align: center;
+}
+
+.accounts-empty__link {
+  background: none;
+  border: 0;
+  color: #2e7d32;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-top: 0.75rem;
+  text-decoration: underline;
 }
 
 .accounts-view-button {

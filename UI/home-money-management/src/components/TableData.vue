@@ -6,7 +6,7 @@
             <template v-slot:top>
                 <div class="table-header">
                     <div class="d-flex align-center justify-end pa-4">
-                        <v-btn color="primary" class="smooth-transition hover-lift" @click="openCreate"
+                        <v-btn color="primary" class="smooth-transition hover-lift" @click="$emit('create')"
                             :prepend-icon="$vuetify.display.smAndUp ? 'mdi-plus' : undefined"
                             :size="$vuetify.display.mobile ? 'default' : 'default'" rounded="lg">
                             <span :class="$vuetify.display.mobile ? 'd-none d-sm-inline' : ''">New
@@ -14,8 +14,6 @@
                             <span :class="$vuetify.display.mobile ? 'd-inline d-sm-none' : 'd-none'">+
                                 New</span>
                         </v-btn>
-                        <TransactionDialog ref="txDialog" :accounts="accounts"
-                            :username="userData?.user?.username || ''" @saved="onSaved" @deleted="onDeleted" />
                     </div>
                 </div>
             </template>
@@ -52,22 +50,34 @@
 
             <template v-slot:item.actions="{ item }">
                 <div class="d-flex align-center">
-                    <v-btn icon size="small" variant="text" color="primary" @click="openEdit(asTransaction(item))" class="me-1">
+                    <v-btn icon size="small" variant="text" color="primary" @click="$emit('edit', asTransaction(item))" class="me-1">
                         <v-icon size="18">mdi-pencil</v-icon>
                     </v-btn>
-                    <v-btn icon size="small" variant="text" color="error" @click="openDelete(asTransaction(item))">
+                    <v-btn icon size="small" variant="text" color="error" @click="$emit('delete', asTransaction(item))">
                         <v-icon size="18">mdi-delete</v-icon>
                     </v-btn>
                 </div>
             </template>
 
-            <!-- Empty state -->
+            <!-- Empty state. The dashboard hides the table with no accounts, but
+                 the component stays correct if it is reused elsewhere. -->
             <template v-slot:no-data>
-                <div class="text-center pa-8">
+                <div v-if="!hasAccounts" class="text-center pa-8">
+                    <v-icon size="64" color="grey-lighten-1" class="mb-4">mdi-wallet-outline</v-icon>
+                    <h3 class="text-h6 text-grey-darken-1 mb-2">Add an account first</h3>
+                    <p class="text-body-2 text-grey-darken-1 mb-4">
+                        Transactions belong to an account, so create one before recording anything.
+                    </p>
+                    <v-btn color="primary" @click="$emit('createAccount')" rounded="lg">
+                        <v-icon left>mdi-plus</v-icon>
+                        Add Account
+                    </v-btn>
+                </div>
+                <div v-else class="text-center pa-8">
                     <v-icon size="64" color="grey-lighten-1" class="mb-4">mdi-receipt</v-icon>
                     <h3 class="text-h6 text-grey-darken-1 mb-2">No transactions found</h3>
                     <p class="text-body-2 text-grey-darken-1 mb-4">Start by adding your first transaction</p>
-                    <v-btn color="primary" @click="openCreate" rounded="lg">
+                    <v-btn color="primary" @click="$emit('create')" rounded="lg">
                         <v-icon left>mdi-plus</v-icon>
                         Add Transaction
                     </v-btn>
@@ -81,7 +91,6 @@
 import { getCategoryStyle as getCategoryStyleUtil } from '@/constants/categoryStyles';
 import { toMoneyNumber } from '@/services/money';
 import { formatCalendarDate } from '@/services/calendarDate';
-import TransactionDialog from '@/components/TransactionDialog.vue';
 
 interface Transaction {
     id: number;
@@ -96,29 +105,20 @@ interface Transaction {
     to_account_id?: string,
 }
 
-interface Account {
-    id: number;
-    account_type: string;
-    bank: string;
-    total: number;
-    account_name: string;
-}
-
+/**
+ * Presentation-only transaction table. The page owns the create/edit/delete
+ * dialog and the data, so this emits intent and never mutates the list.
+ */
 export default {
     name: 'TableData',
-    components: { TransactionDialog },
     props: {
         transactions: {
             type: Array as () => Transaction[],
             required: true
         },
-        userData: {
-            type: Object as () => any,
-            required: true
-        },
-        accounts: {
-            type: Array as () => Account[],
-            required: true
+        hasAccounts: {
+            type: Boolean,
+            default: true
         }
     },
     data() {
@@ -171,7 +171,7 @@ export default {
         },
     },
 
-    emits: ['updateAccounts', 'updateIncomeExpense'],
+    emits: ['create', 'edit', 'delete', 'createAccount'],
     methods: {
         asTransaction(item: unknown): Transaction {
             return item as Transaction;
@@ -191,36 +191,6 @@ export default {
             if (type === 'Income') return 'mdi-trending-up';
             if (type === 'Expense') return 'mdi-trending-down';
             return 'mdi-swap-horizontal';
-        },
-
-        openCreate() {
-            (this as any).$refs.txDialog.openCreate();
-        },
-        openEdit(item: Transaction) {
-            (this as any).$refs.txDialog.openEdit(item);
-        },
-        openDelete(item: Transaction) {
-            (this as any).$refs.txDialog.openDelete(item);
-        },
-        onSaved(payload: { transaction: Transaction; isNew: boolean }) {
-            const normalized = {
-                ...payload.transaction,
-                total: Math.abs(toMoneyNumber(payload.transaction.total)),
-            };
-            if (payload.isNew) {
-                (this as any).internalTransactions.push(normalized);
-            } else {
-                const index = (this as any).internalTransactions.findIndex((t: Transaction) => t.id === normalized.id);
-                if (index > -1) (this as any).internalTransactions.splice(index, 1, normalized);
-            }
-            (this as any).$emit('updateAccounts');
-            (this as any).$emit('updateIncomeExpense');
-        },
-        onDeleted(payload: { id: number }) {
-            const index = (this as any).internalTransactions.findIndex((t: Transaction) => t.id === payload.id);
-            if (index > -1) (this as any).internalTransactions.splice(index, 1);
-            (this as any).$emit('updateAccounts');
-            (this as any).$emit('updateIncomeExpense');
         },
     }
 }

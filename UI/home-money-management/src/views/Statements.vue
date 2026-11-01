@@ -131,19 +131,26 @@
     </main>
 
     <!-- Delete Confirmation Dialog -->
-    <v-dialog v-model="deleteDialog" max-width="400">
+    <v-dialog v-model="deleteDialog" max-width="400" persistent aria-labelledby="statement-delete-title"
+      aria-describedby="statement-delete-subtitle">
       <v-card rounded="xl">
         <v-card-title class="pa-6 pb-2">
           <div class="d-flex align-center">
             <v-avatar size="32" class="me-3" color="red">
               <v-icon color="white">mdi-delete</v-icon>
             </v-avatar>
-            <h6 class="font-weight-bold">Delete File</h6>
+            <div class="min-w-0">
+              <h2 id="statement-delete-title" class="text-h6 font-weight-bold mb-0">Delete File</h2>
+              <p id="statement-delete-subtitle" class="text-caption text-grey-darken-1 mb-0">
+                This action cannot be undone.
+              </p>
+            </div>
+            <v-btn icon="mdi-close" variant="text" class="ms-auto" aria-label="Close delete confirmation"
+              @click="deleteDialog = false" />
           </div>
         </v-card-title>
         <v-card-text class="pa-6 pt-2">
           <p>Are you sure you want to delete <strong>{{ fileToDelete?.original_filename }}</strong>?</p>
-          <p class="text-caption text-grey-darken-1">This action cannot be undone.</p>
         </v-card-text>
         <v-card-actions class="pa-6 pt-2">
           <v-spacer></v-spacer>
@@ -156,7 +163,8 @@
     <!-- Statement Details Dialog: imported statement summary, card
          summary and the deferred-purchase schedule, with in-place
          corrections for committed card statements. -->
-    <v-dialog v-model="detailsDialog" max-width="760">
+    <v-dialog v-model="detailsDialog" max-width="760" persistent aria-labelledby="statement-details-title"
+      aria-describedby="statement-details-subtitle">
       <v-card rounded="xl" v-if="detailsBatch">
         <v-card-title class="pa-6 pb-2">
           <div class="d-flex align-center">
@@ -164,13 +172,17 @@
               <v-icon color="white">mdi-file-pdf-box</v-icon>
             </v-avatar>
             <div class="min-w-0">
-              <h6 class="font-weight-bold text-truncate">{{ detailsBatch.bank_statement_filename }}</h6>
-              <p class="text-caption text-grey-darken-1">
+              <h2 id="statement-details-title" class="text-h6 font-weight-bold text-truncate mb-0">
+                {{ detailsBatch.bank_statement_filename }}
+              </h2>
+              <p id="statement-details-subtitle" class="text-caption text-grey-darken-1 mb-0">
                 {{ detailsBatch.detected_account_name || 'Account not detected' }}
                 <span v-if="detailsBatch.statement_period?.start || detailsBatch.statement_period?.end">
                   · {{ statementPeriodLabel() }}</span>
               </p>
             </div>
+            <v-btn icon="mdi-close" variant="text" class="ms-auto" aria-label="Close statement details"
+              @click="detailsDialog = false" />
           </div>
         </v-card-title>
         <v-card-text class="pa-6 pt-2">
@@ -278,6 +290,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import AppHeader from '@/components/AppHeader.vue'
+import { watchModalA11y } from '@/composables/useModalA11y'
 import axios, { getAllPages } from '@/services/api';
 import { getStoredSession } from '@/services/session';
 
@@ -490,10 +503,22 @@ export default defineComponent({
         && this.detailsBatch?.statement_kind === 'credit_card_deferred_payments';
     },
   },
+  created() {
+    (this as any).__stopDeleteModalA11y = watchModalA11y(
+      'statement-delete-dialog',
+      () => Boolean((this as any).deleteDialog),
+    );
+    (this as any).__stopDetailsModalA11y = watchModalA11y(
+      'statement-details-dialog',
+      () => Boolean((this as any).detailsDialog),
+    );
+  },
   mounted() {
     this.loadUserFiles();
   },
   beforeUnmount() {
+    (this as any).__stopDeleteModalA11y?.();
+    (this as any).__stopDetailsModalA11y?.();
     this.stopFilesPolling();
   },
   methods: {

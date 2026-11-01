@@ -10,6 +10,18 @@
             </p>
         </div>
 
+        <!-- Nothing to plot (for example, only transfers): say so instead of
+             drawing flat lines and leaving a useless account filter. -->
+        <div v-if="!hasChartData" class="projection-empty">
+            <v-icon size="40" color="grey-lighten-1" class="mb-2">mdi-chart-line</v-icon>
+            <p class="projection-empty__title">No income or spending to chart yet</p>
+            <p class="projection-empty__text">
+                Add or import income and expense transactions and the month-by-month chart appears here.
+            </p>
+            <router-link to="/transactions" class="projection-empty__link">Go to transactions</router-link>
+        </div>
+
+        <template v-else>
         <!-- Controls Section -->
         <div class="controls-section">
             <div class="projection-controls-toolbar">
@@ -69,6 +81,7 @@
                 </v-col>
             </v-row>
         </div>
+        </template>
     </div>
 </template>
 
@@ -202,6 +215,39 @@
 .legend-text {
     font-size: 0.9rem;
     color: var(--bb-text-muted, #6b7280);
+}
+
+.projection-empty {
+    align-items: center;
+    background: var(--bb-surface-soft, #f9fafb);
+    border: 1px dashed var(--bb-border-soft, #e5e7eb);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+}
+
+.projection-empty__title {
+    color: var(--bb-text-strong, #1f2937);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+}
+
+.projection-empty__text {
+    color: var(--bb-text-muted, #6b7280);
+    font-size: 0.875rem;
+    margin: 0;
+    max-width: 30rem;
+}
+
+.projection-empty__link {
+    color: #2e7d32;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-top: 0.75rem;
+    text-decoration: underline;
 }
 
 .explanation-text {
@@ -397,6 +443,15 @@ export default {
         /** Active Vuetify theme name; the same signal ThemeToggle writes to. */
         themeName(): string {
             return (this as any).vuetifyTheme?.global?.name?.value ?? 'light';
+        },
+        /**
+         * Transfers move money between accounts without income or spending, so a
+         * transfer-only history would render three flat lines at zero.
+         */
+        hasChartData(): boolean {
+            return ((this as any).monthlyData as MonthlyData[]).some(
+                (month) => Number(month.income) !== 0 || Number(month.expenses) !== 0
+            );
         }
     },
     methods: {
