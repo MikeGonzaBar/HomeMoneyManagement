@@ -139,10 +139,6 @@
                     </p>
                   </template>
                 </div>
-                <v-btn icon size="small" variant="text" color="primary" :aria-label="`Edit ${card.name}`"
-                  @click="openEditAccount(card.id)">
-                  <v-icon size="18">mdi-pencil</v-icon>
-                </v-btn>
               </div>
               <div class="accounts-card__figures">
                 <div>
@@ -151,13 +147,19 @@
                     {{ formatMoney(card.balance) }}
                   </p>
                 </div>
-                <div class="accounts-card__networth">
+                <!-- Only when it differs from the balance: for checking and
+                     savings the two figures are the same number. -->
+                <div v-if="card.netWorth !== card.balance" class="accounts-card__networth">
                   <p class="accounts-figure-label">Net worth</p>
                   <p class="font-bold" :class="card.netWorth >= 0 ? 'text-income' : 'text-expense'">
                     {{ formatMoney(card.netWorth) }}
                   </p>
                 </div>
               </div>
+              <v-btn icon size="small" variant="text" color="primary" class="accounts-card__edit"
+                :aria-label="`Edit ${card.name}`" @click="openEditAccount(card.id)">
+                <v-icon size="18">mdi-pencil</v-icon>
+              </v-btn>
             </article>
           </div>
         </section>
@@ -486,6 +488,7 @@ export default {
 }
 
 .accounts-card {
+  align-items: center;
   background: var(--bb-surface, #ffffff);
   border: 1px solid var(--bb-border-soft, #f3f4f6);
   border-radius: 16px;
@@ -494,6 +497,10 @@ export default {
   justify-content: space-between;
   padding: 16px;
   transition: box-shadow 0.2s ease;
+}
+
+.accounts-card__edit {
+  flex-shrink: 0;
 }
 
 .accounts-card:hover {
@@ -512,19 +519,32 @@ export default {
   display: flex;
   flex-shrink: 0;
   gap: 32px;
+  /* Both columns right-aligned so values line up down the list. */
+  text-align: right;
 }
 
-.accounts-card__networth {
-  text-align: right;
+/* Fixed column width in the list view only, so values line up down the list;
+   grid cards are too narrow for it. */
+.accounts-list .accounts-card__figures>div {
+  flex: 0 0 8rem;
 }
 
 .accounts-grid .accounts-card {
   align-items: stretch;
   flex-direction: column;
+  position: relative;
+}
+
+/* In a grid card the action goes to the corner instead of a bottom row. */
+.accounts-grid .accounts-card__edit {
+  position: absolute;
+  right: 8px;
+  top: 8px;
 }
 
 .accounts-grid .accounts-card__head {
   align-items: flex-start;
+  padding-right: 2.5rem;
 }
 
 .accounts-grid .accounts-card__figures {
@@ -539,6 +559,7 @@ export default {
   letter-spacing: 0.08em;
   margin-bottom: 2px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .accounts-badge {
