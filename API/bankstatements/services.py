@@ -44,11 +44,12 @@ CANONICAL_CATEGORIES = [
     "Bills and utilities",
     "Education",
     "Entertainment",
-    "Food and drinks",
+    "Groceries",
+    "Dining & food delivery",
     "Insurance",
     "Loans",
     "Medical",
-    "Shopping",
+    "Shopping & clothing",
     "Transportation",
     "Others",
     *RETIREMENT_CATEGORIES.values(),
@@ -1561,7 +1562,7 @@ row count, excluded informational row count, and unresolved extraction issues.
 Allowed categories:
 Salary, Awards, Investments, Gifts, Account Transfer, Balance Transfer,
 Money Transfer, Transfer, External cash adjustment, Bills and utilities, Education, Entertainment,
-Food and drinks, Insurance, Loans, Medical, Shopping, Transportation, Others,
+Groceries, Dining & food delivery, Insurance, Loans, Medical, Shopping & clothing, Transportation, Others,
 Retirement contribution, Investment return, Retirement fee, Retirement interest.
 
 Use Others when category evidence is insufficient.
@@ -1818,10 +1819,13 @@ Do not mark a movement ready for import merely because its amount was extracted.
         
         # Category mapping for common variations
         category_mapping = {
-            'Food': 'Food and drinks',
-            'Food & Drinks': 'Food and drinks',
-            'Restaurant': 'Food and drinks',
-            'Groceries': 'Food and drinks',
+            'Food': 'Dining & food delivery',
+            'Food & Drinks': 'Dining & food delivery',
+            'Food and drinks': 'Dining & food delivery',
+            'Restaurant': 'Dining & food delivery',
+            'Dining': 'Dining & food delivery',
+            'Food delivery': 'Dining & food delivery',
+            'Groceries': 'Groceries',
             'Transport': 'Transportation',
             'Transportation': 'Transportation',
             'Bills': 'Bills and utilities',
@@ -1830,7 +1834,8 @@ Do not mark a movement ready for import merely because its amount was extracted.
             'Misc': 'Others',
             'Miscellaneous': 'Others',
             'General': 'Others',
-            'Shopping': 'Shopping',
+            'Shopping': 'Shopping & clothing',
+            'Clothing': 'Shopping & clothing',
             'Entertainment': 'Entertainment',
             'Medical': 'Medical',
             'Healthcare': 'Medical',

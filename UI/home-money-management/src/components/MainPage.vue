@@ -86,28 +86,29 @@
                    transactions, which also removes the empty pagination footer.
                    A fetch error keeps the panel and shows an inline retry. -->
               <section v-if="tableVisible || transactionsState === 'error'"
-                class="dashboard-panel overflow-hidden">
+                class="dashboard-panel overflow-hidden mt-6">
                 <div class="dashboard-panel-header">
                   <h2 class="dashboard-section-title">Transaction History</h2>
-                  <div v-if="tableVisible" class="dashboard-transaction-actions">
-                    <div class="bb-input-shell relative">
+                  <div class="flex items-center gap-2">
                       <input v-model="searchQuery"
                         class="bb-input-control with-leading-icon h-11 w-40 md:w-64"
                         placeholder="Search..." type="text" />
-                      <svg class="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" fill="none"
-                        stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round"
-                          stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <a href="/transactions" class="bb-button bb-button-secondary">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        </svg> View all
+                      </a>
+                      <button class="bb-button bb-button-secondary">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        </svg> Import Statement
+                      </button>
+                      <button class="bb-button bb-button-primary" @click="openAddTransaction">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        </svg> New Transaction
+                      </button>
                     </div>
-                    <router-link to="/transactions" class="bb-button bb-button-secondary">View all</router-link>
-                    <button type="button" class="bb-button bb-button-secondary" @click="statementImportOpen = true">
-                      Import Statement
-                    </button>
-                    <button type="button" class="bb-button bb-button-primary" @click="openAddTransaction">
-                      New Transaction
-                    </button>
-                  </div>
                 </div>
                 <div class="p-4">
                   <div v-if="transactionsState === 'error'" class="dashboard-inline-error" role="alert">
@@ -339,10 +340,12 @@ export default {
       return (this as any).dueSoon.length > 0;
     },
     budgetVisible(): boolean {
-      return showBudgetPanel((this as any).stage, (this as any).hasBudgetData);
+      return showBudgetPanel((this as any).stage, (this as any).hasBudgetData)
+        && !(this as any).userData?.user?.hide_budget_snapshot;
     },
     dueVisible(): boolean {
-      return showDuePanel((this as any).stage, (this as any).hasDueItems);
+      return showDuePanel((this as any).stage, (this as any).hasDueItems)
+        && !(this as any).userData?.user?.hide_due_soon;
     },
     /**
      * The top area's numbers. One call into the shared, tested rules so the

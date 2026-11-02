@@ -93,7 +93,7 @@
               <v-select v-model="form.transaction_type" :items="transactionTypes" label="Type"></v-select>
             </v-col>
             <v-col cols="12" md="6">
-              <v-text-field v-model="form.start_date" type="date" label="Start date"></v-text-field>
+              <DateField v-model="form.start_date" label="Start date"></DateField>
             </v-col>
           </v-row>
           <v-row>
@@ -141,6 +141,7 @@ import axios from '@/services/api'
 import { getStoredSession } from '@/services/session'
 import { todayLocalISO } from '@/services/calendarDate'
 import AppHeader from '@/components/AppHeader.vue'
+import DateField from '@/components/DateField.vue'
 import { watchModalA11y } from '@/composables/useModalA11y'
 import { RECURRING_CATEGORIES, RECURRING_TRANSACTION_TYPES } from '@/constants/taxonomy'
 
@@ -187,7 +188,7 @@ const blankForm = () => ({
 
 export default defineComponent({
   name: 'Recurring',
-  components: { AppHeader },
+  components: { AppHeader, DateField },
   data() {
     const through = new Date()
     through.setDate(through.getDate() + 3)

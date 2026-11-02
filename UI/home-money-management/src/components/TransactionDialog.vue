@@ -31,9 +31,9 @@
                                     @update:model-value="touched.transaction_type = true"></v-select>
                             </v-col>
                             <v-col cols="12" md="6">
-                                <v-text-field v-model="editedItem.date" label="Date" type="date" variant="outlined"
-                                    rounded="lg" required :error-messages="fieldError('date')"
-                                    @blur="touched.date = true"></v-text-field>
+                                <DateField v-model="editedItem.date" label="Date"
+                                    :error-messages="fieldError('date')"
+                                    @blur="touched.date = true"></DateField>
                             </v-col>
                         </v-row>
                         <v-row dense>
@@ -151,6 +151,7 @@
 import axios from '@/services/api';
 import { CATEGORIES, TRANSACTION_TYPES } from '@/constants/taxonomy';
 import { todayLocalISO } from '@/services/calendarDate';
+import DateField from '@/components/DateField.vue';
 import {
     blankTransactionDraft,
     isTransactionFormValid,
@@ -201,6 +202,7 @@ const blankTouched = (): TouchedFields => ({
  */
 export default {
     name: 'TransactionDialog',
+    components: { DateField },
     props: {
         accounts: {
             type: Array as () => Account[],

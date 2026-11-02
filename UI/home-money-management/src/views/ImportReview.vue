@@ -474,8 +474,8 @@
                                 <v-col cols="6"><v-text-field v-model="selectedRow.amount" type="number" step="0.01"
                                         prefix="$" label="Amount" density="compact" variant="outlined"
                                         hide-details></v-text-field></v-col>
-                                <v-col cols="6"><v-text-field v-model="selectedRow.date" type="date" label="Date"
-                                        density="compact" variant="outlined" hide-details></v-text-field></v-col>
+                                <v-col cols="6"><DateField v-model="selectedRow.date" label="Date"
+                                        density="compact" variant="outlined" hide-details></DateField></v-col>
                             </v-row>
                             <v-select v-model="selectedRow.category" :items="categories" label="Category"
                                 density="compact" variant="outlined" hide-details class="mb-3"></v-select>
@@ -559,6 +559,7 @@ import axios from '@/services/api';
 import { getStoredSession } from '@/services/session';
 import { todayLocalISO } from '@/services/calendarDate';
 import AppHeader from '@/components/AppHeader.vue';
+import DateField from '@/components/DateField.vue';
 import { rowStatus as classifyRowStatus, rowNeedsReview as rowNeedsReviewRule, summarizeRows } from '@/services/importReviewStatus';
 import { formatCalendarDate } from '@/services/calendarDate';
 import { CATEGORIES, ACCOUNT_TYPES, TRANSACTION_TYPES } from '@/constants/taxonomy';
@@ -671,7 +672,8 @@ interface BankStatementData {
 export default {
     name: 'ImportReview',
     components: {
-        AppHeader
+        AppHeader,
+        DateField,
     },
     data() {
         return {

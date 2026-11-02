@@ -259,7 +259,7 @@ export default {
                         title: "GROCERY STORE PURCHASE",
                         amount: 45.67,
                         date: "2024-01-15",
-                        category: "Food and drinks",
+                        category: "Groceries",
                         transaction_type: "Expense",
                         account_name: "Chase Checking Account"
                     },

@@ -23,6 +23,8 @@ class User(models.Model):
         ],
         default="system",
     )
+    hide_budget_snapshot = models.BooleanField(default=False)
+    hide_due_soon = models.BooleanField(default=False)
     is_admin = models.BooleanField(default=False)
 
     def __str__(self) -> str:

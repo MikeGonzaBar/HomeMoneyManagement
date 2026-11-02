@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework.test import APITestCase
 
 from users.models import AuthToken, User
@@ -64,6 +66,40 @@ class AccountOwnershipTests(APITestCase):
         self.assertEqual(response.status_code, 404)
         bob_account.refresh_from_db()
         self.assertEqual(str(bob_account.total), "50.00")
+
+
+class AccountCreditLimitTests(APITestCase):
+    """Adding or changing a credit-card limit recomputes available credit."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create(username="cards", first_name="Card", last_name="Holder")
+        self.user.set_password("password123")
+        self.user.save()
+        self.token = AuthToken.issue_for_user(self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+    def test_adding_first_limit_to_card_with_debt_keeps_available_credit_positive(self):
+        # Transactions were made before any limit existed, leaving a negative
+        # balance (debt). Adding a limit for the first time must treat that debt
+        # as used credit, not drive available credit below zero.
+        account = Account.objects.create(
+            owner_user=self.user,
+            account_name="Tarjeta",
+            account_type="Credit Card",
+            bank="Banamex",
+            total="-2228.64",
+            credit_limit=None,
+        )
+        response = self.client.patch(
+            f"/accounts/details/cards/{account.id}/",
+            {"credit_limit": "49000.00"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        account.refresh_from_db()
+        self.assertEqual(account.credit_limit, Decimal("49000.00"))
+        # Available credit = limit - prior debt; used credit = the debt only.
+        self.assertEqual(str(account.total), "46771.36")
 
 
 class InstitutionTests(APITestCase):

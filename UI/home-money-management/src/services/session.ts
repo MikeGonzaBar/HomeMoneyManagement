@@ -4,6 +4,8 @@ export interface SessionUser {
   first_name: string
   last_name: string
   theme_preference?: 'system' | 'light' | 'dark'
+  hide_budget_snapshot?: boolean
+  hide_due_soon?: boolean
   is_admin?: boolean
 }
 

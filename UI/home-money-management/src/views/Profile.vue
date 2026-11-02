@@ -137,6 +137,40 @@
                     </v-card-text>
                 </v-card>
 
+                <!-- Dashboard Preferences Section -->
+                <v-card v-if="activeSection === 'dashboard'" class="glass-card shadow-medium" rounded="xl">
+                    <v-card-title class="pa-6 pb-2">
+                        <div class="d-flex align-center">
+                            <v-avatar size="32" class="me-3" color="primary">
+                                <v-icon color="white">mdi-dashboard</v-icon>
+                            </v-avatar>
+                            <h5 class="font-weight-bold">Dashboard Preferences</h5>
+                        </div>
+                    </v-card-title>
+                    <v-card-text class="pa-6 pt-2">
+                        <h6 class="font-weight-bold mb-4">Hide dashboard cards</h6>
+                        <div class="d-flex flex-wrap align-center gap-3 mb-6">
+                            <div class="d-flex align-center gap-2">
+                                <v-checkbox v-model="hideBudgetSnapshot" label="Hide Budget Snapshot"
+                                    class="mb-4"></v-checkbox>
+                            </div>
+                            <div class="d-flex align-center gap-2">
+                                <v-checkbox v-model="hideDueSoon" label="Hide Due Soon" class="mb-4"></v-checkbox>
+                            </div>
+                        </div>
+                        <p class="text-grey-darken-1 text-caption mb-6">
+                            Hidden cards no longer appear on the Home dashboard.
+                        </p>
+                        <v-btn color="primary" variant="outlined" rounded="lg" :loading="savingDashboardPrefs"
+                            @click="saveDashboardPreferences">
+                            <v-icon :left="$vuetify.display.smAndUp"
+                                :class="$vuetify.display.mobile ? '' : 'me-2'">mdi-content-save</v-icon>
+                            <span :class="$vuetify.display.mobile ? 'd-none d-sm-inline' : ''">Save Changes</span>
+                            <span :class="$vuetify.display.mobile ? 'd-inline d-sm-none' : 'd-none'">Save</span>
+                        </v-btn>
+                    </v-card-text>
+                </v-card>
+
             </v-col>
         </v-row>
 
@@ -174,6 +208,7 @@ export default {
             activeSection: 'personal' as string,
             sidebarItems: [
                 { title: 'Personal Info', icon: 'mdi-account-edit', value: 'personal' },
+                { title: 'Dashboard Preferences', icon: 'mdi-dashboard', value: 'dashboard' },
             ],
 
             // Personal Info
@@ -191,6 +226,11 @@ export default {
                 { title: 'Light', value: 'light' },
                 { title: 'Dark', value: 'dark' }
             ],
+
+            // Dashboard Preferences
+            hideBudgetSnapshot: false,
+            hideDueSoon: false,
+            savingDashboardPrefs: false,
 
             // Password Change
             passwordData: {
@@ -239,6 +279,8 @@ export default {
                     theme_preference: session.user.theme_preference
                 };
                 (this as any).themePreference = session.user.theme_preference || 'system';
+                (this as any).hideBudgetSnapshot = session.user.hide_budget_snapshot ?? false;
+                (this as any).hideDueSoon = session.user.hide_due_soon ?? false;
             }
         },
 
@@ -328,6 +370,30 @@ export default {
                 alert('Failed to save theme preference. Please try again.');
             } finally {
                 (this as any).savingTheme = false;
+            }
+        },
+
+        async saveDashboardPreferences() {
+            (this as any).savingDashboardPrefs = true;
+            try {
+                const response = await axios.put('/user/preferences/', {
+                    theme_preference: (this as any).themePreference,
+                    hide_budget_snapshot: (this as any).hideBudgetSnapshot,
+                    hide_due_soon: (this as any).hideDueSoon,
+                });
+                if (response.data.message) {
+                    alert('Dashboard preferences updated successfully!');
+                    const session = getStoredSession();
+                    if (session && response.data?.user) {
+                        setStoredSession({ token: session.token, user: response.data.user });
+                    }
+                    window.dispatchEvent(new Event('preferences-updated'));
+                }
+            } catch (error) {
+                console.error('Error saving dashboard preferences:', error);
+                alert('Failed to save dashboard preferences. Please try again.');
+            } finally {
+                (this as any).savingDashboardPrefs = false;
             }
         },
 

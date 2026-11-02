@@ -10,6 +10,18 @@
             <v-select v-model="groupBy" :items="groupByOptions" item-title="title" item-value="value" label="Group by"
                 density="compact" variant="outlined" rounded="lg" hide-details class="account-summary__groupby"
                 prepend-inner-icon="mdi-view-list-outline" />
+            <div class="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                <button class="bb-button bb-button-mini bb-button-secondary"
+                        @click="toggleAllGroups"
+                        :class="{ 'bb-button-primary': isAllExpanded() }">
+                    <template v-if="isAllExpanded()">
+                        <i class="mdi mdi-minus-thick mrl-1"></i> Collapse all
+                    </template>
+                    <template v-else>
+                        <i class="mdi mdi-plus-thick"></i> Expand all
+                    </template>
+                </button>
+            </div>
         </div>
 
         <!-- Load failed: say so, and keep the retry next to the message. -->
@@ -178,6 +190,7 @@ interface ComponentInstance extends Data {
     getUsedCredit(account: Account): number;
     isCreditCard(account: Account): boolean;
     hasStatementDetail(account: Account): boolean;
+    isAllExpanded(): boolean;
     accountTotalUpdated(): void;
     editAccount(acc: any): void;
     handleAccountSaved(): void;
@@ -245,13 +258,36 @@ export default {
          * which are what most visits look at.
          */
         isExpanded(this: ComponentInstance, key: string): boolean {
-            const override = this.expandedGroups[key];
-            if (override !== undefined) return override;
-            return this.groupBy === 'institution' || key === 'cash' || key === 'savings';
+            return this.expandedGroups[key] === true;
+        },
+
+        isAllExpanded(this: ComponentInstance): boolean {
+            if (!this.groups.length) return false;
+            return this.groups.every((g: any) => this.isExpanded(g.key));
         },
 
         toggleGroup(this: ComponentInstance, key: string) {
             this.expandedGroups = { ...this.expandedGroups, [key]: !this.isExpanded(key) };
+        },
+
+        collapseAllGroups(this: ComponentInstance) {
+            this.expandedGroups = {};
+        },
+
+        expandAllGroups(this: ComponentInstance) {
+            this.expandedGroups = Object.fromEntries(
+                this.groups.map((g: any) => [g.key, true])
+            );
+        },
+
+        toggleAllGroups(this: ComponentInstance) {
+            if (this.isAllExpanded()) {
+                this.expandedGroups = {};
+            } else {
+                this.expandedGroups = Object.fromEntries(
+                    this.groups.map((g: any) => [g.key, true])
+                );
+            }
         },
 
         formatMoney(this: ComponentInstance, value: number): string {
@@ -512,7 +548,7 @@ export default {
 .account-summary__groups {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 1.25rem;
 }
 
 .account-summary__group {

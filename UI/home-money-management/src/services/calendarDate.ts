@@ -30,14 +30,23 @@ export function formatCalendarDate(value: string | null | undefined): string {
 }
 
 /**
+ * A Date's local calendar day as YYYY-MM-DD, the inverse of
+ * `parseCalendarDate`. Use instead of `toISOString()`: that is UTC, which
+ * drifts to the adjacent day for viewers away from UTC.
+ */
+export function toLocalISO(at: Date): string {
+  const month = String(at.getMonth() + 1).padStart(2, '0');
+  const day = String(at.getDate()).padStart(2, '0');
+  return `${at.getFullYear()}-${month}-${day}`;
+}
+
+/**
  * The local calendar date as YYYY-MM-DD. Use for "today" defaults in
  * query parameters and form placeholders: `new Date().toISOString()`
  * is UTC, which drifts to the adjacent day for viewers away from UTC.
  */
 export function todayLocalISO(at: Date = new Date()): string {
-  const month = String(at.getMonth() + 1).padStart(2, '0');
-  const day = String(at.getDate()).padStart(2, '0');
-  return `${at.getFullYear()}-${month}-${day}`;
+  return toLocalISO(at);
 }
 
 /** The local calendar month as YYYY-MM for month-scoped queries. */

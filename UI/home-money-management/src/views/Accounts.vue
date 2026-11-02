@@ -77,7 +77,7 @@
 
       <!-- Account groups. In institution mode a bank is the container and its
            accounts of any type sit inside it, each of them optional. -->
-      <div v-else class="space-y-6">
+      <div v-else class="flex flex-col gap-6">
         <section v-for="group in visibleGroups" :key="group.key"
           class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <header class="accounts-group-header">
@@ -478,12 +478,10 @@ export default {
 .accounts-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .accounts-grid {
   display: grid;
-  gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 
@@ -496,7 +494,13 @@ export default {
   gap: 16px;
   justify-content: space-between;
   padding: 16px;
+  margin-top: 0;
   transition: box-shadow 0.2s ease;
+}
+
+.accounts-card + .accounts-card {
+  margin-top: 24px;
+  border-top: 1px solid var(--bb-border-soft, #f3f4f6);
 }
 
 .accounts-card__edit {

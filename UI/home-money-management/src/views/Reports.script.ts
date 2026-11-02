@@ -5,6 +5,7 @@ import { getCategoryColor } from '@/constants/categoryStyles';
 import { getStoredSession } from '@/services/session';
 import { parseCalendarDate } from '@/services/calendarDate';
 import AppHeader from '@/components/AppHeader.vue';
+import DateField from '@/components/DateField.vue';
 
 interface AnalyticsData {
   start_date: string;
@@ -41,10 +42,13 @@ const DARK_CATEGORY_COLORS: Record<string, string> = {
   'Bills and utilities': '#fdba74',
   'Education': '#5eead4',
   'Entertainment': '#67e8f9',
-  'Food and drinks': '#fca5a5',
+  'Groceries': '#fca5a5',
+  'Dining & food delivery': '#fed7aa',
   'Insurance': '#cbd5e1',
   'Loans': '#fca5a5',
   'Medical': '#fb7185',
+  'Shopping & clothing': '#d8b4fe',
+  'Food and drinks': '#fed7aa',
   'Shopping': '#d8b4fe',
   'Transportation': '#6ee7b7',
   'Others': '#94a3b8',
@@ -67,7 +71,7 @@ function fallbackDarkCategoryColor(category: string): string {
 export default defineComponent({
   name: 'Reports',
   emits: [],
-  components: { AppHeader },
+  components: { AppHeader, DateField },
   setup() {
     // Same source of truth ThemeToggle writes to. Reading it inside
     // getReportCategoryColor is what makes a theme flip repaint the bars.

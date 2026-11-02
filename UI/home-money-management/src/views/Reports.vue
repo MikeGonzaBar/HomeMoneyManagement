@@ -24,13 +24,13 @@
                 </svg>
               </div>
             </template>
-            <v-card min-width="320" class="pa-4" rounded="xl">
+            <v-card min-width="360" class="pa-4" rounded="xl">
               <p class="text-sm font-semibold text-gray-700 mb-3">Select date range</p>
               <div class="flex flex-col gap-3 mb-4">
-                <v-text-field v-model="dateStart" label="Start date" type="date" variant="outlined" density="compact"
-                  hide-details class="date-field"></v-text-field>
-                <v-text-field v-model="dateEnd" label="End date" type="date" variant="outlined" density="compact"
-                  hide-details class="date-field"></v-text-field>
+                <DateField v-model="dateStart" label="Start date" variant="outlined" density="compact"
+                  hide-details></DateField>
+                <DateField v-model="dateEnd" label="End date" variant="outlined" density="compact"
+                  hide-details></DateField>
               </div>
               <div class="flex justify-end gap-2">
                 <v-btn variant="outlined" size="small" @click="showDateMenu = false">Cancel</v-btn>

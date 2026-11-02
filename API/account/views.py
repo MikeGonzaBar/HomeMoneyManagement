@@ -138,9 +138,9 @@ class AccountOps(generics.RetrieveUpdateAPIView):
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
         is_credit_card = account.is_credit_card
-        old_credit_limit = account.credit_limit
+        old_credit_limit = account.credit_limit or Decimal("0")
         new_credit_limit = data.get("credit_limit")
-        if is_credit_card and old_credit_limit and new_credit_limit and old_credit_limit != new_credit_limit:
+        if is_credit_card and new_credit_limit is not None and old_credit_limit != new_credit_limit:
             used_credit = old_credit_limit - account.total
             data["total"] = max(Decimal("0.00"), new_credit_limit - used_credit)
 

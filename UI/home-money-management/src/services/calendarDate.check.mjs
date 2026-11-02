@@ -76,4 +76,19 @@ for (const [tz, instant, expected] of [
   assert.equal(out, expected, `TZ=${tz} drifted the local today/month default`);
 }
 
+// A date picked in the library picker comes back as a local Date; converting it
+// to the YYYY-MM-DD the API stores must not move it to the UTC day.
+const roundProbe = "import {toLocalISO, parseCalendarDate} from './calendarDate.ts';"
+  + "const at = parseCalendarDate('2026-09-17');"
+  + "at.setHours(23, 30);"
+  + "process.stdout.write(toLocalISO(at));";
+for (const tz of ['America/Mexico_City', 'UTC', 'Asia/Tokyo']) {
+  const out = execFileSync(process.execPath, ['-e', roundProbe], {
+    cwd: import.meta.dirname,
+    env: { ...process.env, TZ: tz },
+    encoding: 'utf8',
+  });
+  assert.equal(out, '2026-09-17', `TZ=${tz} drifted a picked date`);
+}
+
 console.log('calendarDate: all checks passed');

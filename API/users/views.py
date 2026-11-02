@@ -22,6 +22,8 @@ def _user_payload(user: User) -> dict[str, object]:
         "first_name": user.first_name,
         "last_name": user.last_name,
         "theme_preference": user.theme_preference,
+        "hide_budget_snapshot": user.hide_budget_snapshot,
+        "hide_due_soon": user.hide_due_soon,
         "is_admin": user.is_admin,
     }
 
@@ -276,7 +278,11 @@ def change_password(request: Request) -> Response:
 @extend_schema(
     request=inline_serializer(
         name="UserPreferencesRequest",
-        fields={"theme_preference": serializers.ChoiceField(choices=("system", "light", "dark"))},
+        fields={
+            "theme_preference": serializers.ChoiceField(choices=("system", "light", "dark")),
+            "hide_budget_snapshot": serializers.BooleanField(),
+            "hide_due_soon": serializers.BooleanField(),
+        },
     ),
     responses={200: OpenApiResponse(description="User preferences")},
 )
@@ -287,7 +293,14 @@ def user_preferences(request: Request) -> Response:
 
     user = request.user
     if request.method == "GET":
-        return Response({"theme_preference": user.theme_preference, "user": _user_payload(user)})
+        return Response(
+            {
+                "theme_preference": user.theme_preference,
+                "hide_budget_snapshot": user.hide_budget_snapshot,
+                "hide_due_soon": user.hide_due_soon,
+                "user": _user_payload(user),
+            }
+        )
 
     theme = request.data.get("theme_preference", user.theme_preference)
     if theme not in {"system", "light", "dark"}:
@@ -295,12 +308,34 @@ def user_preferences(request: Request) -> Response:
             {"error": "theme_preference must be system, light, or dark"},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    user.theme_preference = theme
-    user.save(update_fields=["theme_preference"])
+
+    updates: dict[str, object] = {}
+    if user.theme_preference != theme:
+        updates["theme_preference"] = theme
+
+    for field in ("hide_budget_snapshot", "hide_due_soon"):
+        if field not in request.data:
+            continue
+        value = request.data[field]
+        if not isinstance(value, bool):
+            return Response(
+                {"error": f"{field} must be a boolean"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if getattr(user, field) != value:
+            updates[field] = value
+
+    if updates:
+        for field, value in updates.items():
+            setattr(user, field, value)
+        user.save(update_fields=list(updates))
+
     return Response(
         {
             "message": "Preferences updated successfully",
-            "theme_preference": theme,
+            "theme_preference": user.theme_preference,
+            "hide_budget_snapshot": user.hide_budget_snapshot,
+            "hide_due_soon": user.hide_due_soon,
             "user": _user_payload(user),
         },
         status=status.HTTP_200_OK,
