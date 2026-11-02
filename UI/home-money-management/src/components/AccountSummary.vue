@@ -1,11 +1,16 @@
 <template>
     <div class="account-summary">
-        <!-- Account filter: All, or one account. Replaces the carousel's slide group.
-             Hidden until there is something to filter, so an empty dashboard
-             does not open with a pointless dropdown. -->
-        <v-select v-if="accounts.length > 0" v-model="selectedAccountId" :items="accountFilterItems"
-            item-title="title" item-value="value" label="Show transactions for" density="compact" variant="outlined"
-            rounded="lg" hide-details class="account-summary__filter" prepend-inner-icon="mdi-filter-variant" />
+        <!-- Account filter and grouping. Both hidden until there is something
+             to filter, so an empty dashboard does not open with pointless
+             dropdowns. -->
+        <div v-if="accounts.length > 0" class="account-summary__controls">
+            <v-select v-model="selectedAccountId" :items="accountFilterItems" item-title="title" item-value="value"
+                label="Show transactions for" density="compact" variant="outlined" rounded="lg" hide-details
+                class="account-summary__filter" prepend-inner-icon="mdi-filter-variant" />
+            <v-select v-model="groupBy" :items="groupByOptions" item-title="title" item-value="value" label="Group by"
+                density="compact" variant="outlined" rounded="lg" hide-details class="account-summary__groupby"
+                prepend-inner-icon="mdi-view-list-outline" />
+        </div>
 
         <!-- Load failed: say so, and keep the retry next to the message. -->
         <div v-if="loadError" class="account-summary__empty">
@@ -30,8 +35,14 @@
         <div v-else class="account-summary__groups">
             <section v-for="group in groups" :key="group.key" class="account-summary__group">
                 <header class="account-summary__group-head">
-                    <v-avatar size="32" :color="group.key === 'credit' || group.key === 'loans' ? 'deep-orange' : 'primary'">
-                        <v-icon size="18" color="white">{{ GROUP_ICONS[group.key] }}</v-icon>
+                    <!-- One icon per grouping, as on the Accounts page: the bank
+                         when grouped by type, the type when grouped by institution. -->
+                    <span v-if="groupBy === 'institution'" class="account-summary__logo account-summary__logo--lead">
+                        <BankLogo :bank="group.label" :size="64" />
+                    </span>
+                    <v-avatar v-else size="32"
+                        :color="group.key === 'credit' || group.key === 'loans' ? 'deep-orange' : 'primary'">
+                        <v-icon size="18" color="white">{{ GROUP_ICONS[group.key as GroupKey] }}</v-icon>
                     </v-avatar>
                     <div class="flex-grow-1">
                         <p class="text-sm font-semibold text-gray-900 mb-0">{{ group.label }}</p>
@@ -45,20 +56,24 @@
                     </p>
                     <button type="button" class="account-summary__icon-action" :aria-label="`Show ${group.label} accounts`"
                         @click="toggleGroup(group.key)">
-                        <v-icon size="18">{{ expandedGroups[group.key] ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+                        <v-icon size="18">{{ isExpanded(group.key) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
                     </button>
                 </header>
 
-                <div v-show="expandedGroups[group.key]" class="account-summary__accounts">
+                <div v-show="isExpanded(group.key)" class="account-summary__accounts">
                     <div v-for="acc in group.accounts" :key="acc.id" class="account-summary__account"
                         :class="{ 'is-selected': selectedAccountId === acc.id }">
-                        <span class="account-summary__logo">
+                        <span v-if="groupBy === 'type'" class="account-summary__logo">
                             <BankLogo :bank="acc.bank" :size="64" />
+                        </span>
+                        <span v-else class="account-summary__type-icon">
+                            <v-icon size="18">{{ getAccountTypeIcon(acc.account_type) }}</v-icon>
                         </span>
                         <button type="button" class="account-summary__account-main" @click="selectAccount(acc)">
                             <span class="account-summary__account-name">{{ acc.account_name }}</span>
                             <span class="account-summary__account-meta">
-                                {{ acc.bank || 'Unknown institution' }} · {{ getAccountTypeChip(acc.account_type)?.text }}
+                                <template v-if="groupBy === 'type'">{{ acc.bank || 'Unknown institution' }} · </template>
+                                {{ getAccountTypeChip(acc.account_type)?.text }}
                                 <template v-if="acc.credit_card_statement_snapshot?.summary?.deferred_balance">
                                     · Financing {{ formatMoney(Number(acc.credit_card_statement_snapshot.summary.deferred_balance)) }}
                                 </template>
@@ -131,7 +146,7 @@
 
 <script lang="ts">
 import axios from '@/services/api';
-import { GROUP_ICONS, groupAccounts } from '@/services/accountGroups';
+import { GROUP_ICONS, groupAccounts, groupByInstitution } from '@/services/accountGroups';
 import BankLogo from '@/components/BankLogo.vue';
 import AccountDialog from '@/components/AccountDialog.vue';
 import type { GroupKey, SnapshotAccount } from '@/services/accountGroups';
@@ -140,7 +155,11 @@ type Account = SnapshotAccount;
 
 interface Data {
     selectedAccountId: number | null;
+    /** Explicit open/closed choices; groups not listed fall back to isExpanded(). */
     expandedGroups: Record<string, boolean>;
+    /** Institution first: a bank is the container, its accounts are optional. */
+    groupBy: 'institution' | 'type';
+    groupByOptions: Array<{ title: string; value: 'institution' | 'type' }>;
     loading: boolean;
     loadError: string;
     accounts: Account[];
@@ -164,9 +183,10 @@ interface ComponentInstance extends Data {
     handleAccountSaved(): void;
     handleAccountDeleted(): void;
     selectAccount(account: Account): void;
-    toggleGroup(key: GroupKey): void;
+    isExpanded(key: string): boolean;
+    toggleGroup(key: string): void;
     formatMoney(value: number): string;
-    groups: Array<{ key: GroupKey; label: string; accounts: Account[]; subtotal: number }>;
+    groups: Array<{ key: string; label: string; accounts: Account[]; subtotal: number }>;
     accountFilterItems: Array<{ title: string; value: number | null }>;
 }
 
@@ -182,8 +202,12 @@ export default {
     },
     data: (): Data => ({
         selectedAccountId: null,
-        // Cash and savings open by default: they are what most visits look at.
-        expandedGroups: { cash: true, savings: true },
+        expandedGroups: {},
+        groupBy: 'institution',
+        groupByOptions: [
+            { title: 'Institution', value: 'institution' },
+            { title: 'Account type', value: 'type' },
+        ],
         loading: true,
         loadError: '',
         accounts: [],
@@ -215,8 +239,19 @@ export default {
             this.selectedAccountId = this.selectedAccountId === account.id ? null : account.id;
         },
 
-        toggleGroup(this: ComponentInstance, key: GroupKey) {
-            this.expandedGroups = { ...this.expandedGroups, [key]: !this.expandedGroups[key] };
+        /**
+         * Groups start open in the institution view, because the point of it is
+         * seeing what each bank holds. The type view keeps cash and savings open,
+         * which are what most visits look at.
+         */
+        isExpanded(this: ComponentInstance, key: string): boolean {
+            const override = this.expandedGroups[key];
+            if (override !== undefined) return override;
+            return this.groupBy === 'institution' || key === 'cash' || key === 'savings';
+        },
+
+        toggleGroup(this: ComponentInstance, key: string) {
+            this.expandedGroups = { ...this.expandedGroups, [key]: !this.isExpanded(key) };
         },
 
         formatMoney(this: ComponentInstance, value: number): string {
@@ -365,8 +400,16 @@ export default {
         GROUP_ICONS(this: ComponentInstance) {
             return GROUP_ICONS;
         },
-        /** The same fixed grouping the Accounts page uses. */
+        /** The same two groupings the Accounts page offers. */
         groups(this: ComponentInstance) {
+            if (this.groupBy === 'institution') {
+                return groupByInstitution(this.accounts).map((group) => ({
+                    key: `bank:${group.bank}`,
+                    label: group.bank,
+                    accounts: group.accounts as Account[],
+                    subtotal: group.subtotal,
+                }));
+            }
             return groupAccounts(this.accounts).map((group) => ({
                 key: group.key,
                 label: group.label,
@@ -428,9 +471,31 @@ export default {
     color: var(--account-amount-negative, #dc2626);
 }
 
-.account-summary__filter {
+.account-summary__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     margin-bottom: 1rem;
+}
+
+.account-summary__filter {
+    flex: 1 1 16rem;
     max-width: 22rem;
+}
+
+.account-summary__groupby {
+    flex: 0 1 12rem;
+}
+
+/* Row icon when the header already shows the bank. */
+.account-summary__type-icon {
+    align-items: center;
+    color: var(--bb-text-muted, #6b7280);
+    display: flex;
+    flex-shrink: 0;
+    height: 1.75rem;
+    justify-content: center;
+    width: 1.75rem;
 }
 
 .account-summary__empty {
@@ -503,6 +568,12 @@ export default {
     flex-shrink: 0;
     height: 1.75rem;
     width: 1.75rem;
+}
+
+/* The group header's logo is the subject of the row, so it leads. */
+.account-summary__logo--lead {
+    height: 2rem;
+    width: 2rem;
 }
 
 .account-summary__accounts {

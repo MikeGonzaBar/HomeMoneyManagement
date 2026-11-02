@@ -110,10 +110,13 @@
           <div class="p-4 border-t border-gray-100" :class="viewMode === 'grid' ? 'accounts-grid' : 'accounts-list'">
             <article v-for="card in group.cards" :key="card.id" class="accounts-card">
               <div class="accounts-card__head">
+                <!-- One icon per grouping: the bank when grouped by type (the
+                     header is the type), the type when grouped by institution
+                     (the header is the bank). -->
                 <span v-if="groupBy === 'type'" class="accounts-bank-logo">
                   <BankLogo :bank="card.bank" :size="64" />
                 </span>
-                <span class="accounts-group-icon" :class="`is-${card.groupKey}`">
+                <span v-else class="accounts-group-icon" :class="`is-${card.groupKey}`">
                   <v-icon size="20" color="white">{{ card.icon }}</v-icon>
                 </span>
                 <div class="min-w-0 flex-1">
@@ -225,7 +228,7 @@ export default {
       loading: true,
       loadError: '',
       search: '',
-      groupBy: 'type',
+      groupBy: 'institution',
       typeFilter: 'all',
       sortBy: 'name',
       viewMode: 'list',
@@ -310,7 +313,7 @@ export default {
 
     clearFilters(): void {
       this.search = '';
-      this.groupBy = 'type';
+      this.groupBy = 'institution';
       this.typeFilter = 'all';
       this.sortBy = 'name';
     },
