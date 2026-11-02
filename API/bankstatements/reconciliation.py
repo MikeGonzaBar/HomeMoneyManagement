@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction as db_transaction
 from django.db.models import F, Q
 
-from account.models import Account
+from account.models import Account, resolve_institution
 from transaction.models import Transaction
 from transaction.services import create_transaction, transaction_payload
 from users.models import User
@@ -112,6 +112,7 @@ def _create_batch_draft_account(
         account_name=name,
         account_type=account_type,
         bank=bank,
+        institution=resolve_institution(batch.owner_user, bank, account_type),
         total=_draft_account_opening_balance(batch, data),
         credit_limit=(
             parse_balance((batch.card_summary or {}).get("credit_limit"), "credit_limit")
@@ -201,6 +202,11 @@ def _multi_product_account_map(
                 account_name=product.name.strip(),
                 account_type=product.product_type.strip(),
                 bank=product.bank_name.strip(),
+                institution=resolve_institution(
+                    user,
+                    product.bank_name,
+                    product.product_type,
+                ),
                 total=product.opening_balance if product.opening_balance is not None else Decimal("0.00"),
             )
             continue

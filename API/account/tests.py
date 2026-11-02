@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 
 from users.models import AuthToken, User
-from .models import Account
+from .models import Account, Institution
 
 
 class AccountOwnershipTests(APITestCase):
@@ -64,3 +64,67 @@ class AccountOwnershipTests(APITestCase):
         self.assertEqual(response.status_code, 404)
         bob_account.refresh_from_db()
         self.assertEqual(str(bob_account.total), "50.00")
+
+
+class InstitutionTests(APITestCase):
+    """The institution behind `bank` is one row per user, ignoring case."""
+
+    def setUp(self) -> None:
+        self.alice = User.objects.create(username="alice", first_name="Alice", last_name="User")
+        self.alice.set_password("password123")
+        self.alice.save()
+        self.bob = User.objects.create(username="bob", first_name="Bob", last_name="User")
+        self.bob.set_password("password123")
+        self.bob.save()
+        self.alice_token = AuthToken.issue_for_user(self.alice)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
+
+    def create_account(self, name: str, bank: str, account_type: str = "Checking") -> dict:
+        response = self.client.post(
+            "/accounts/",
+            {"account_name": name, "account_type": account_type, "bank": bank, "total": "0.00"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        return response.data
+
+    def test_case_variants_share_one_institution(self) -> None:
+        first = self.create_account("Nomina", "Banamex")
+        second = self.create_account("Ahorro", "BANAMEX")
+
+        self.assertEqual(Institution.objects.count(), 1)
+        self.assertEqual(first["institution"], second["institution"])
+        # The stored label follows the institution, so the UI cannot show two.
+        self.assertEqual(second["bank"], "Banamex")
+
+    def test_cash_accounts_get_no_institution(self) -> None:
+        payload = self.create_account("Efectivo", "Efectivo", account_type="Cash")
+
+        self.assertIsNone(payload["institution"])
+        self.assertEqual(Institution.objects.count(), 0)
+
+    def test_institution_list_is_scoped_to_the_token_user(self) -> None:
+        self.create_account("Nomina", "Banamex")
+        Institution.objects.create(owner_user=self.bob, name="BBVA")
+
+        response = self.client.get("/accounts/institutions/alice/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["name"] for row in response.data], ["Banamex"])
+        self.assertEqual(response.data[0]["account_count"], 1)
+
+    def test_patch_bank_moves_the_account_to_the_new_institution(self) -> None:
+        created = self.create_account("Nomina", "Banamex")
+
+        response = self.client.patch(
+            f"/accounts/details/alice/{created['id']}/",
+            {"bank": "BBVA"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        account = Account.objects.get(id=created["id"])
+        self.assertEqual(account.bank, "BBVA")
+        self.assertEqual(account.institution.name, "BBVA")
+        self.assertEqual(Institution.objects.filter(owner_user=self.alice).count(), 2)
+

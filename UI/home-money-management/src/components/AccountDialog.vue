@@ -39,10 +39,11 @@
                                 @blur="touched.account_name = true" />
                         </v-col>
                         <v-col v-if="showInstitution" cols="12">
-                            <v-text-field v-model="form.bank" label="Bank or institution" variant="outlined"
-                                rounded="lg" prepend-inner-icon="mdi-bank" :required="institutionRequired"
-                                :hint="institutionHelper" persistent-hint
-                                :error-messages="fieldError('bank')" @blur="touched.bank = true" />
+                            <v-combobox v-model="form.bank" :items="institutions" label="Bank or institution"
+                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-bank"
+                                :required="institutionRequired" :hint="institutionHelper" persistent-hint
+                                :error-messages="fieldError('bank')"
+                                @update:model-value="touched.bank = true" />
                         </v-col>
 
                         <template v-if="isCredit">
@@ -142,6 +143,8 @@ interface Data {
     saving: boolean;
     saveError: string;
     touched: Record<TouchedField, boolean>;
+    /** Existing institution names, so the user picks one instead of retyping it. */
+    institutions: string[];
     form: {
         account_type: string;
         account_name: string;
@@ -176,6 +179,7 @@ export default {
             saving: false,
             saveError: '',
             touched: { account_type: false, account_name: false, bank: false },
+            institutions: [],
             form: blankForm(),
         };
     },
@@ -224,6 +228,7 @@ export default {
         openCreate() {
             this.resetForm();
             (this as any).mode = 'create';
+            (this as any).loadInstitutions();
             (this as any).dialog = true;
         },
         openEdit(account: AccountLike) {
@@ -237,7 +242,21 @@ export default {
                 total: toMoneyNumber(account.total),
                 credit_limit: account.credit_limit ?? null,
             };
+            (this as any).loadInstitutions();
             (this as any).dialog = true;
+        },
+        /**
+         * Existing banks for the picker. A failed fetch is not worth blocking on:
+         * the field stays free text and the API still resolves the name.
+         */
+        loadInstitutions() {
+            axios.get(`/accounts/institutions/${(this as any).username}/`)
+                .then((response: any) => {
+                    (this as any).institutions = (response.data || []).map((row: any) => row.name);
+                })
+                .catch(() => {
+                    (this as any).institutions = [];
+                });
         },
         resetForm() {
             (this as any).form = blankForm();

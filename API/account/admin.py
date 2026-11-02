@@ -1,5 +1,16 @@
 from django.contrib import admin
-from .models import Account
+from .models import Account, Institution
+
+
+@admin.register(Institution)
+class InstitutionAdmin(admin.ModelAdmin):
+    """Django admin configuration for banks and other institutions."""
+
+    list_display = ('id', 'name', 'owner_user', 'created_at')
+    list_filter = ('owner_user',)
+    search_fields = ('name', 'owner_user__username')
+    ordering = ('owner_user', 'name')
+    readonly_fields = ('id', 'created_at')
 
 
 @admin.register(Account)

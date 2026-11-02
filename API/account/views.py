@@ -1,11 +1,12 @@
 from decimal import Decimal, InvalidOperation
-from django.db.models import ProtectedError
+from django.db import transaction
+from django.db.models import Count, ProtectedError
 from rest_framework import generics, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from .models import Account
-from .serializers import AccountSerializer
+from .models import Account, Institution, resolve_institution
+from .serializers import AccountSerializer, InstitutionSerializer
 
 
 def _decimal_value(value: object, field_name: str, required: bool = False) -> Decimal | None:
@@ -29,6 +30,8 @@ def _account_payload(account: Account) -> dict[str, object]:
         "account_name": account.account_name,
         "account_type": account.account_type,
         "bank": account.bank,
+        "institution": account.institution_id,
+        "institution_name": account.institution.name if account.institution_id else "",
         "total": float(account.total),
         "owner": account.owner,
         "credit_limit": float(account.credit_limit) if account.credit_limit is not None else None,
@@ -62,20 +65,28 @@ class AccountCreate(generics.CreateAPIView):
     def post(self, request: Request) -> Response:
         """Create an account while deriving ownership from the token."""
         try:
-            total = _decimal_value(request.data.get("total", 0), "total") or Decimal("0.00")
-            credit_limit = _decimal_value(request.data.get("credit_limit"), "credit_limit")
-            if credit_limit is not None and credit_limit < 0:
-                raise ValueError("credit_limit must be greater than or equal to 0")
+            # One transaction so a rejected account cannot leave an institution
+            # behind in the user's bank list.
+            with transaction.atomic():
+                total = _decimal_value(request.data.get("total", 0), "total") or Decimal("0.00")
+                credit_limit = _decimal_value(request.data.get("credit_limit"), "credit_limit")
+                if credit_limit is not None and credit_limit < 0:
+                    raise ValueError("credit_limit must be greater than or equal to 0")
 
-            account = Account.objects.create(
-                account_name=request.data.get("account_name"),
-                account_type=request.data.get("account_type"),
-                bank=request.data.get("bank"),
-                total=total,
-                owner_user=request.user,
-                credit_limit=credit_limit,
-                retirement_metadata=request.data.get("retirement_metadata") or {},
-            )
+                account = Account.objects.create(
+                    account_name=request.data.get("account_name"),
+                    account_type=request.data.get("account_type"),
+                    bank=request.data.get("bank"),
+                    institution=resolve_institution(
+                        request.user,
+                        request.data.get("bank"),
+                        request.data.get("account_type"),
+                    ),
+                    total=total,
+                    owner_user=request.user,
+                    credit_limit=credit_limit,
+                    retirement_metadata=request.data.get("retirement_metadata") or {},
+                )
         except ValueError as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:
@@ -101,7 +112,7 @@ class AccountOps(generics.RetrieveUpdateAPIView):
         if mismatch:
             return mismatch
 
-        accounts = Account.objects.filter(owner_user=request.user).order_by("id")
+        accounts = Account.objects.filter(owner_user=request.user).select_related("institution").order_by("id")
         return Response([_account_payload(account) for account in accounts], status=status.HTTP_200_OK)
 
     def patch(self, request: Request, user: str, id: str) -> Response:
@@ -137,6 +148,14 @@ class AccountOps(generics.RetrieveUpdateAPIView):
         for key, value in data.items():
             if key in allowed_fields:
                 setattr(account, key, value)
+        # Re-resolve after `bank` moved, otherwise Account.save() copies the
+        # previous institution's name back over the new one.
+        if "bank" in data or "account_type" in data:
+            account.institution = resolve_institution(
+                request.user,
+                account.bank,
+                account.account_type,
+            )
         account.owner_user = request.user
         account.save()
 
@@ -144,6 +163,31 @@ class AccountOps(generics.RetrieveUpdateAPIView):
             {"success": "Account updated successfully", "updated_account": _account_payload(account)},
             status=status.HTTP_200_OK,
         )
+
+
+class InstitutionList(generics.ListAPIView):
+    """List the institutions the authenticated user holds accounts with."""
+
+    serializer_class = InstitutionSerializer
+
+    def get_queryset(self):
+        """Only this user's institutions; empty while unauthenticated."""
+        if not self.request.user.is_authenticated:
+            return Institution.objects.none()
+        return (
+            Institution.objects.filter(owner_user=self.request.user)
+            .annotate(account_count=Count("accounts"))
+            .order_by("name")
+        )
+
+    def get(self, request: Request, user: str) -> Response:
+        """Return this user's institutions with their account counts."""
+        mismatch = _route_user_matches(request, user)
+        if mismatch:
+            return mismatch
+
+        serializer = self.get_serializer(self.get_queryset(), many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class AccountDelete(generics.DestroyAPIView):

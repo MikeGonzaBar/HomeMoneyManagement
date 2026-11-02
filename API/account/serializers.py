@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Account
+from .models import Account, Institution
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -28,8 +28,19 @@ class AccountSerializer(serializers.ModelSerializer):
             "account_name",
             "owner",
             "owner_user",
+            "institution",
             "credit_limit",
             "retirement_metadata",
             "credit_card_metadata",
         )
         read_only_fields = ("id", "owner", "owner_user")
+
+
+class InstitutionSerializer(serializers.ModelSerializer):
+    """A bank the user holds accounts with, and how many it holds."""
+
+    account_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Institution
+        fields = ("id", "name", "account_count")
