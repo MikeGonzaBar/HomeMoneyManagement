@@ -113,6 +113,18 @@ class InstitutionTests(APITestCase):
         self.assertEqual([row["name"] for row in response.data], ["Banamex"])
         self.assertEqual(response.data[0]["account_count"], 1)
 
+    def test_institution_without_accounts_is_not_suggested(self) -> None:
+        """Deleting the last account must not leave a stale bank in the picker."""
+        created = self.create_account("Nomina", "Banamex")
+        Institution.objects.create(owner_user=self.alice, name="BBVA")
+
+        self.client.delete(f"/accounts/delete/alice/{created['id']}/")
+
+        response = self.client.get("/accounts/institutions/alice/")
+        self.assertEqual([row["name"] for row in response.data], [])
+        # The row survives, so retyping the name reuses it instead of duplicating.
+        self.assertEqual(Institution.objects.filter(owner_user=self.alice, name="Banamex").count(), 1)
+
     def test_patch_bank_moves_the_account_to_the_new_institution(self) -> None:
         created = self.create_account("Nomina", "Banamex")
 

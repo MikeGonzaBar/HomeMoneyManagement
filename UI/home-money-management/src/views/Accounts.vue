@@ -75,89 +75,87 @@
         <v-btn color="primary" variant="text" rounded="lg" class="mt-3" @click="clearFilters">Clear filters</v-btn>
       </section>
 
-      <!-- Account groups -->
+      <!-- Account groups. In institution mode a bank is the container and its
+           accounts of any type sit inside it, each of them optional. -->
       <div v-else class="space-y-6">
         <section v-for="group in visibleGroups" :key="group.key"
           class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <header class="accounts-group-header">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="accounts-group-icon" :class="`is-${group.key}`">
+              <span v-if="groupBy === 'institution'" class="accounts-bank-logo accounts-bank-logo--lead">
+                <BankLogo :bank="group.bank" :size="64" />
+              </span>
+              <span v-else class="accounts-group-icon" :class="`is-${group.key}`">
                 <v-icon size="20" color="white">{{ group.icon }}</v-icon>
               </span>
               <div class="min-w-0">
                 <h2 class="text-base font-bold text-gray-900 truncate">{{ group.label }}</h2>
-                <p class="text-sm text-gray-500">
-                  {{ group.accounts.length }} account{{ group.accounts.length === 1 ? '' : 's' }}
+                <p class="text-sm text-gray-500">{{ group.meta }}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 shrink-0">
+              <v-btn v-if="group.canAddSubaccount" size="small" variant="outlined" color="primary" rounded="lg"
+                :aria-label="`Add another account at ${group.bank}`" @click="openAddSubaccount(group.bank)">
+                <v-icon start size="18">mdi-plus</v-icon>Add
+              </v-btn>
+              <div class="text-right">
+                <p class="accounts-figure-label">Net worth</p>
+                <p class="font-bold" :class="group.subtotal >= 0 ? 'text-income' : 'text-expense'">
+                  {{ formatMoney(group.subtotal) }}
                 </p>
               </div>
             </div>
-            <div class="text-right shrink-0">
-              <p class="accounts-figure-label">Net worth</p>
-              <p class="font-bold" :class="group.subtotal >= 0 ? 'text-income' : 'text-expense'">
-                {{ formatMoney(group.subtotal) }}
-              </p>
-            </div>
           </header>
 
-          <div v-for="section in group.sections" :key="section.bank || 'all'" class="border-t border-gray-100">
-            <div v-if="groupBy === 'institution'" class="accounts-inst-header">
-              <span class="font-semibold text-gray-900 truncate">{{ section.bank }}</span>
-              <span class="text-sm text-gray-500">
-                {{ section.cards.length }} account{{ section.cards.length === 1 ? '' : 's' }}
-              </span>
-              <span class="font-semibold shrink-0" :class="section.subtotal >= 0 ? 'text-income' : 'text-expense'">
-                {{ formatMoney(section.subtotal) }}
-              </span>
-            </div>
-
-            <div class="p-4" :class="viewMode === 'grid' ? 'accounts-grid' : 'accounts-list'">
-              <article v-for="card in section.cards" :key="card.id" class="accounts-card">
-                <div class="accounts-card__head">
-                  <span class="accounts-bank-logo">
-                    <BankLogo :bank="card.bank" :size="64" />
-                  </span>
-                  <span class="accounts-group-icon" :class="`is-${group.key}`">
-                    <v-icon size="20" color="white">{{ group.icon }}</v-icon>
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <p class="font-semibold text-gray-900 truncate">{{ card.name }}</p>
-                      <span v-if="card.badge" class="accounts-badge" :class="`is-${card.badge.tone}`">
-                        {{ card.badge.label }}
-                      </span>
+          <div class="p-4 border-t border-gray-100" :class="viewMode === 'grid' ? 'accounts-grid' : 'accounts-list'">
+            <article v-for="card in group.cards" :key="card.id" class="accounts-card">
+              <div class="accounts-card__head">
+                <span v-if="groupBy === 'type'" class="accounts-bank-logo">
+                  <BankLogo :bank="card.bank" :size="64" />
+                </span>
+                <span class="accounts-group-icon" :class="`is-${card.groupKey}`">
+                  <v-icon size="20" color="white">{{ card.icon }}</v-icon>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="font-semibold text-gray-900 truncate">{{ card.name }}</p>
+                    <span v-if="card.badge" class="accounts-badge" :class="`is-${card.badge.tone}`">
+                      {{ card.badge.label }}
+                    </span>
+                  </div>
+                  <p class="text-sm text-gray-500 truncate">
+                    {{ groupBy === 'type' ? `${card.bank} · ${card.typeLabel}` : card.typeLabel }}
+                  </p>
+                  <template v-if="card.usage">
+                    <div class="accounts-usage">
+                      <span class="accounts-usage__bar" :class="`is-${card.usage.tone}`"
+                        :style="{ width: card.usage.percent + '%' }"></span>
                     </div>
-                    <p class="text-sm text-gray-500 truncate">{{ card.bank }} · {{ card.typeLabel }}</p>
-                    <template v-if="card.usage">
-                      <div class="accounts-usage">
-                        <span class="accounts-usage__bar" :class="`is-${card.usage.tone}`"
-                          :style="{ width: card.usage.percent + '%' }"></span>
-                      </div>
-                      <p class="text-xs text-gray-500">
-                        {{ formatMoney(card.usage.used) }} of {{ formatMoney(card.usage.limit) }} limit used
-                      </p>
-                    </template>
-                  </div>
-                  <v-btn icon size="small" variant="text" color="primary" :aria-label="`Edit ${card.name}`"
-                    @click="openEditAccount(card.id)">
-                    <v-icon size="18">mdi-pencil</v-icon>
-                  </v-btn>
-                </div>
-                <div class="accounts-card__figures">
-                  <div>
-                    <p class="accounts-figure-label">{{ card.balanceLabel }}</p>
-                    <p class="font-bold" :class="card.balance >= 0 ? 'text-income' : 'text-expense'">
-                      {{ formatMoney(card.balance) }}
+                    <p class="text-xs text-gray-500">
+                      {{ formatMoney(card.usage.used) }} of {{ formatMoney(card.usage.limit) }} limit used
                     </p>
-                  </div>
-                  <div class="accounts-card__networth">
-                    <p class="accounts-figure-label">Net worth</p>
-                    <p class="font-bold" :class="card.netWorth >= 0 ? 'text-income' : 'text-expense'">
-                      {{ formatMoney(card.netWorth) }}
-                    </p>
-                  </div>
+                  </template>
                 </div>
-              </article>
-            </div>
+                <v-btn icon size="small" variant="text" color="primary" :aria-label="`Edit ${card.name}`"
+                  @click="openEditAccount(card.id)">
+                  <v-icon size="18">mdi-pencil</v-icon>
+                </v-btn>
+              </div>
+              <div class="accounts-card__figures">
+                <div>
+                  <p class="accounts-figure-label">{{ card.balanceLabel }}</p>
+                  <p class="font-bold" :class="card.balance >= 0 ? 'text-income' : 'text-expense'">
+                    {{ formatMoney(card.balance) }}
+                  </p>
+                </div>
+                <div class="accounts-card__networth">
+                  <p class="accounts-figure-label">Net worth</p>
+                  <p class="font-bold" :class="card.netWorth >= 0 ? 'text-income' : 'text-expense'">
+                    {{ formatMoney(card.netWorth) }}
+                  </p>
+                </div>
+              </div>
+            </article>
           </div>
         </section>
       </div>
@@ -180,9 +178,11 @@ import {
   creditUtilization,
   filterAccounts,
   groupAccounts,
+  groupByInstitution,
   groupKeyFor,
   healthBadge,
   netWorthContribution,
+  NO_INSTITUTION,
   sortAccounts,
   GROUP_ICONS,
 } from '@/services/accountGroups';
@@ -193,6 +193,8 @@ interface CardModel {
   name: string;
   bank: string;
   typeLabel: string;
+  groupKey: GroupKey;
+  icon: string;
   badge: { label: string; tone: HealthTone } | null;
   usage: { percent: number; used: number; limit: number; tone: HealthTone } | null;
   balanceLabel: string;
@@ -200,19 +202,17 @@ interface CardModel {
   netWorth: number;
 }
 
-interface SectionModel {
+interface GroupModel {
+  key: string;
+  label: string;
+  /** Type-group icon; unused in institution mode, where the header shows a logo. */
+  icon: string;
+  /** Institution name for "Add", empty in type mode. */
   bank: string;
+  canAddSubaccount: boolean;
+  meta: string;
   subtotal: number;
   cards: CardModel[];
-}
-
-interface GroupModel {
-  key: GroupKey;
-  label: string;
-  icon: string;
-  accounts: AccountLike[];
-  subtotal: number;
-  sections: SectionModel[];
 }
 
 export default {
@@ -255,26 +255,31 @@ export default {
     visibleGroups(): GroupModel[] {
       const filtered = filterAccounts(this.accounts, this.search, this.typeFilter as AccountGroupKey);
       const sorted = sortAccounts(filtered, this.sortBy as AccountSort);
+
+      if (this.groupBy === 'institution') {
+        return groupByInstitution(sorted).map((group) => ({
+          key: `bank:${group.bank}`,
+          label: group.bank,
+          icon: 'mdi-bank',
+          bank: group.bank,
+          canAddSubaccount: group.bank !== NO_INSTITUTION,
+          // Mixed types are the point of this view, so name them.
+          meta: `${group.accounts.length} account${group.accounts.length === 1 ? '' : 's'} · ${
+            [...new Set(group.accounts.map((account) => account.account_type))].join(' · ')}`,
+          subtotal: group.subtotal,
+          cards: group.accounts.map((account) => this.toCard(account)),
+        }));
+      }
+
       return groupAccounts(sorted).map((group) => ({
         key: group.key,
         label: group.label,
         icon: GROUP_ICONS[group.key],
-        accounts: group.accounts,
+        bank: '',
+        canAddSubaccount: false,
+        meta: `${group.accounts.length} account${group.accounts.length === 1 ? '' : 's'}`,
         subtotal: group.subtotal,
-        sections:
-          this.groupBy === 'institution'
-            ? group.institutions.map((section) => ({
-                bank: section.bank,
-                subtotal: section.subtotal,
-                cards: section.accounts.map((account) => this.toCard(account, group.key)),
-              }))
-            : [
-                {
-                  bank: '',
-                  subtotal: group.subtotal,
-                  cards: group.accounts.map((account) => this.toCard(account, group.key)),
-                },
-              ],
+        cards: group.accounts.map((account) => this.toCard(account)),
       }));
     },
   },
@@ -318,6 +323,11 @@ export default {
       (this.$refs.accountDialog as any)?.openCreate();
     },
 
+    /** Add another account at a bank the user already has, with it pre-filled. */
+    openAddSubaccount(bank: string): void {
+      (this.$refs.accountDialog as any)?.openCreate({ bank });
+    },
+
     openEditAccount(id: number): void {
       const account = this.accounts.find((item: AccountLike) => item.id === id);
       if (account) (this.$refs.accountDialog as any)?.openEdit(account);
@@ -347,15 +357,19 @@ export default {
       return 'Balance';
     },
 
-    toCard(account: AccountLike, groupKey: GroupKey): CardModel {
+    toCard(account: AccountLike): CardModel {
+      const groupKey = groupKeyFor(account.account_type);
       const utilization = creditUtilization(account);
       const badge = healthBadge(account);
       const limit = toMoneyNumber(account.credit_limit);
       return {
         id: account.id,
         name: account.account_name,
-        bank: account.bank || 'Unknown institution',
+        // Cash has no institution, so keep whatever label it was given.
+        bank: account.institution_name || account.bank || NO_INSTITUTION,
         typeLabel: account.account_type,
+        groupKey,
+        icon: GROUP_ICONS[groupKey],
         badge,
         usage:
           utilization === null || limit <= 0
@@ -433,6 +447,12 @@ export default {
     width: 2rem;
 }
 
+/* The institution header's logo is the subject of the row, so it leads. */
+.accounts-bank-logo--lead {
+    height: 2.5rem;
+    width: 2.5rem;
+}
+
 .accounts-group-icon {
   align-items: center;
   border-radius: 12px;
@@ -449,19 +469,6 @@ export default {
 .accounts-group-icon.is-credit { background: #ea580c; }
 .accounts-group-icon.is-loans { background: #d97706; }
 .accounts-group-icon.is-other { background: #6b7280; }
-
-.accounts-inst-header {
-  align-items: center;
-  background: var(--bb-surface-soft, #f9fafb);
-  display: flex;
-  gap: 12px;
-  padding: 10px 20px;
-}
-
-.accounts-inst-header>span:first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 
 .accounts-list {
   display: flex;

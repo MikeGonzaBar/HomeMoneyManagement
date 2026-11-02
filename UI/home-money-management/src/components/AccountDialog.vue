@@ -225,9 +225,11 @@ export default {
         (this as any).__stopModalA11y?.();
     },
     methods: {
-        openCreate() {
+        /** `preset.bank` pre-fills the institution for a subaccount of that bank. */
+        openCreate(preset?: { bank?: string }) {
             this.resetForm();
             (this as any).mode = 'create';
+            if (preset?.bank) (this as any).form.bank = preset.bank;
             (this as any).loadInstitutions();
             (this as any).dialog = true;
         },

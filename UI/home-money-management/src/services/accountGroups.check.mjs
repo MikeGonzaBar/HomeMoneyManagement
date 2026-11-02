@@ -11,11 +11,13 @@ import {
   dashboardSnapshot,
   filterAccounts,
   groupAccounts,
+  groupByInstitution,
   groupKeyFor,
   healthBadge,
   investmentsTotal,
   monthFlow,
   netWorthContribution,
+  NO_INSTITUTION,
   normalizeType,
   sortAccounts,
 } from './accountGroups.ts';
@@ -89,27 +91,29 @@ assert.deepEqual(healthBadge(account({ total: -20 })), { label: 'Overdrawn', ton
 assert.equal(healthBadge(account({ total: 20 })), null);
 
 const accounts = [
-  account({ id: 1, account_name: 'Checking', account_type: 'Checking', bank: 'BBVA', total: 100 }),
+  account({ id: 1, account_name: 'Checking', account_type: 'Checking', bank: 'BBVA', institution_name: 'BBVA', total: 100 }),
   account({
     id: 2,
     account_name: 'Credit',
     account_type: 'Credit Card',
     bank: 'BBVA',
+    institution_name: 'BBVA',
     total: 300,
     credit_limit: 1000,
   }),
-  account({ id: 3, account_name: 'Emergency', account_type: 'Savings', bank: 'Banorte', total: 50 }),
+  account({ id: 3, account_name: 'Emergency', account_type: 'Savings', bank: 'Banorte', institution_name: 'Banorte', total: 50 }),
   account({
     id: 4,
     account_name: 'Card 2',
     account_type: 'Crédito',
     bank: 'Banorte',
+    institution_name: 'Banorte',
     total: 1000,
     credit_limit: 1000,
   }),
 ];
 
-// Grouping: fixed order, empty groups dropped, subtotal per group and per bank.
+// Grouping: fixed order, empty groups dropped, subtotal per group.
 const groups = groupAccounts(accounts);
 assert.deepEqual(
   groups.map((group) => group.key),
@@ -118,13 +122,25 @@ assert.deepEqual(
 assert.equal(groups[0].subtotal, 100);
 assert.equal(groups[1].subtotal, 50);
 assert.equal(groups[2].subtotal, -700);
-assert.deepEqual(
-  groups[2].institutions.map((section) => section.bank),
-  ['Banorte', 'BBVA'],
-);
-assert.equal(groups[2].institutions[0].subtotal, 0);
-assert.equal(groups[2].institutions[1].subtotal, -700);
 assert.deepEqual(groupAccounts([]), []);
+
+// Institution grouping: one bank holds mixed types, each optional.
+const byInstitution = groupByInstitution(accounts);
+assert.deepEqual(byInstitution.map((group) => group.bank), ['Banorte', 'BBVA']);
+assert.deepEqual(byInstitution.map((group) => group.accounts.length), [2, 2]);
+assert.equal(byInstitution[0].subtotal, 50); // savings 50 + fully available card 0
+assert.equal(byInstitution[1].subtotal, -600); // checking 100 + card debt -700
+assert.deepEqual(groupByInstitution([]), []);
+
+// Cash is held nowhere, so it lands in its own bucket, always last.
+assert.deepEqual(
+  groupByInstitution([
+    account({ id: 9, institution_name: '' }),
+    account({ id: 10, institution_name: 'BBVA' }),
+    account({ id: 11, institution_name: '   ' }),
+  ]).map((group) => group.bank),
+  ['BBVA', NO_INSTITUTION],
+);
 
 // Search spans name / bank / type; the group filter narrows to one bucket.
 assert.equal(filterAccounts(accounts, 'banorte').length, 2);

@@ -174,9 +174,12 @@ class InstitutionList(generics.ListAPIView):
         """Only this user's institutions; empty while unauthenticated."""
         if not self.request.user.is_authenticated:
             return Institution.objects.none()
+        # A bank whose last account was deleted is not worth suggesting; the
+        # row stays so retyping its name reuses it instead of duplicating.
         return (
             Institution.objects.filter(owner_user=self.request.user)
             .annotate(account_count=Count("accounts"))
+            .filter(account_count__gt=0)
             .order_by("name")
         )
 

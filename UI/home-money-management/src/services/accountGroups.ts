@@ -18,6 +18,8 @@ export interface AccountLike {
   bank: string
   total: number
   credit_limit?: number | null
+  /** Resolved institution name; empty for accounts held nowhere (cash). */
+  institution_name?: string
 }
 
 export type GroupKey = 'cash' | 'savings' | 'investments' | 'credit' | 'loans' | 'other'
@@ -257,18 +259,11 @@ export function dashboardSnapshot(
   }
 }
 
-export interface InstitutionSection {
-  bank: string
-  accounts: AccountLike[]
-  subtotal: number
-}
-
 export interface AccountGroup {
   key: GroupKey
   label: string
   accounts: AccountLike[]
   subtotal: number
-  institutions: InstitutionSection[]
 }
 
 const sumContributions = (accounts: AccountLike[]): number =>
@@ -276,8 +271,7 @@ const sumContributions = (accounts: AccountLike[]): number =>
 
 /**
  * Buckets into the fixed page groups, preserving the input order inside each
- * group. Institutions are always computed (alphabetically) so the view can
- * switch layouts without recomputing totals.
+ * group. Groups with no accounts are dropped.
  */
 export function groupAccounts(accounts: AccountLike[]): AccountGroup[] {
   const buckets = new Map<GroupKey, AccountLike[]>()
@@ -292,28 +286,37 @@ export function groupAccounts(accounts: AccountLike[]): AccountGroup[] {
   for (const { key, label } of ACCOUNT_GROUPS) {
     const members = buckets.get(key)
     if (!members || members.length === 0) continue
-
-    const byBank = new Map<string, AccountLike[]>()
-    for (const account of members) {
-      const bank = account.bank?.trim() || 'Other'
-      const bankBucket = byBank.get(bank)
-      if (bankBucket) bankBucket.push(account)
-      else byBank.set(bank, [account])
-    }
-
-    groups.push({
-      key,
-      label,
-      accounts: members,
-      subtotal: sumContributions(members),
-      institutions: [...byBank.entries()]
-        .map(([bank, bankAccounts]) => ({
-          bank,
-          accounts: bankAccounts,
-          subtotal: sumContributions(bankAccounts),
-        }))
-        .sort((a, b) => a.bank.localeCompare(b.bank)),
-    })
+    groups.push({ key, label, accounts: members, subtotal: sumContributions(members) })
   }
   return groups
+}
+
+/** Accounts held nowhere (cash on hand) still need a bucket of their own. */
+export const NO_INSTITUTION = 'No institution'
+
+export interface InstitutionGroup {
+  /** The institution name, or NO_INSTITUTION. */
+  bank: string
+  accounts: AccountLike[]
+  subtotal: number
+}
+
+/**
+ * Buckets by institution, whatever the account type: one bank holds checking,
+ * savings and cards side by side, each of them optional.
+ * "No institution" always sorts last.
+ */
+export function groupByInstitution(accounts: AccountLike[]): InstitutionGroup[] {
+  const buckets = new Map<string, AccountLike[]>()
+  for (const account of accounts) {
+    const bank = (account.institution_name || '').trim() || NO_INSTITUTION
+    const bucket = buckets.get(bank)
+    if (bucket) bucket.push(account)
+    else buckets.set(bank, [account])
+  }
+
+  const rank = (bank: string): number => (bank === NO_INSTITUTION ? 1 : 0)
+  return [...buckets.entries()]
+    .map(([bank, members]) => ({ bank, accounts: members, subtotal: sumContributions(members) }))
+    .sort((a, b) => rank(a.bank) - rank(b.bank) || a.bank.localeCompare(b.bank))
 }
