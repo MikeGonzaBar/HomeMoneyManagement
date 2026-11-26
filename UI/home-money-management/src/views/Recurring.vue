@@ -54,7 +54,7 @@
                 <p class="font-semibold">{{ rule.title }}</p>
                 <p class="text-sm text-gray-500">{{ rule.transaction_type }} · {{ rule.category }} · ${{ rule.total.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</p>
               </td>
-              <td class="px-5 py-4 capitalize">Every {{ rule.interval }} {{ rule.frequency }}</td>
+              <td class="px-5 py-4">{{ scheduleLabel(rule.frequency, rule.interval, rule.end_date) }}</td>
               <td class="px-5 py-4">{{ rule.next_due_date }}</td>
               <td class="px-5 py-4 text-right">
                 <v-btn icon="mdi-pencil" size="small" variant="text" @click="editRule(rule)"></v-btn>
@@ -124,6 +124,18 @@
             </v-col>
           </v-row>
           <v-select v-else v-model="form.account_id" :items="accountOptions" item-title="title" item-value="value" label="Account"></v-select>
+          <v-row>
+            <v-col cols="12" md="6">
+              <DateField v-model="form.end_date" label="Repeat until (optional)" clearable
+                :error-messages="rangeValid ? [] : ['Choose a date on or after the start date.']"></DateField>
+            </v-col>
+            <v-col cols="12" md="6" class="d-flex align-center">
+              <p class="schedule-preview">{{ schedulePreview }}</p>
+            </v-col>
+          </v-row>
+          <v-alert v-if="saveError" type="error" variant="tonal" density="compact" class="mt-2">
+            {{ saveError }}
+          </v-alert>
         </v-card-text>
         <v-card-actions class="pa-5 pt-0">
           <v-spacer></v-spacer>
@@ -140,6 +152,7 @@ import { defineComponent } from 'vue'
 import axios from '@/services/api'
 import { getStoredSession } from '@/services/session'
 import { todayLocalISO } from '@/services/calendarDate'
+import { isRecurrenceRangeValid, scheduleLabel } from '@/services/recurringSchedule'
 import AppHeader from '@/components/AppHeader.vue'
 import DateField from '@/components/DateField.vue'
 import { watchModalA11y } from '@/composables/useModalA11y'
@@ -163,6 +176,7 @@ interface RecurringRule {
   interval: number
   start_date: string
   next_due_date: string
+  end_date?: string | null
   active: boolean
 }
 
@@ -183,6 +197,7 @@ const blankForm = () => ({
   frequency: 'monthly',
   interval: 1,
   start_date: todayLocalISO(),
+  end_date: '',
   active: true,
 })
 
@@ -201,6 +216,7 @@ export default defineComponent({
       loadingDue: false,
       dialog: false,
       editingId: null as number | null,
+      saveError: '',
       form: blankForm(),
       transactionTypes: [...RECURRING_TRANSACTION_TYPES],
       frequencies: ['daily', 'weekly', 'monthly', 'yearly'],
@@ -211,8 +227,19 @@ export default defineComponent({
     accountOptions(): Array<{ title: string; value: string }> {
       return this.accounts.map((account) => ({ title: account.account_name, value: String(account.id) }))
     },
+    intervalValid(): boolean {
+      const interval = Number(this.form.interval)
+      return Number.isInteger(interval) && interval >= 1
+    },
+    rangeValid(): boolean {
+      return isRecurrenceRangeValid(this.form.start_date, this.form.end_date)
+    },
+    schedulePreview(): string {
+      return scheduleLabel(this.form.frequency, Number(this.form.interval) || 1, this.form.end_date)
+    },
     isFormValid(): boolean {
       const base = !!this.form.title && !!this.form.category && Number(this.form.total) > 0 && !!this.form.start_date
+        && this.intervalValid && this.rangeValid
       if (this.form.transaction_type === 'Transfer') {
         return base && !!this.form.from_account_id && !!this.form.to_account_id && this.form.from_account_id !== this.form.to_account_id
       }
@@ -237,6 +264,7 @@ export default defineComponent({
     this.loadDue()
   },
   methods: {
+    scheduleLabel,
     async loadAccounts() {
       const username = this.userData.user.username
       const response = await axios.get(`/accounts/details/${username}/0`)
@@ -268,17 +296,25 @@ export default defineComponent({
         frequency: rule.frequency,
         interval: rule.interval,
         start_date: rule.start_date,
+        end_date: rule.end_date || '',
         active: rule.active,
       }
+      this.saveError = ''
       this.dialog = true
     },
     closeDialog() {
       this.dialog = false
       this.editingId = null
+      this.saveError = ''
       this.form = blankForm()
     },
     rulePayload() {
-      const payload: any = { ...this.form, total: Number(this.form.total), interval: Number(this.form.interval) || 1 }
+      const payload: any = {
+        ...this.form,
+        total: Number(this.form.total),
+        interval: Number(this.form.interval) || 1,
+        end_date: this.form.end_date || null,
+      }
       if (payload.transaction_type === 'Transfer') {
         delete payload.account_id
       } else {
@@ -288,10 +324,16 @@ export default defineComponent({
       return payload
     },
     async saveRule() {
-      if (this.editingId) {
-        await axios.patch(`/recurring-transactions/${this.editingId}/`, this.rulePayload())
-      } else {
-        await axios.post('/recurring-transactions/', this.rulePayload())
+      this.saveError = ''
+      try {
+        if (this.editingId) {
+          await axios.patch(`/recurring-transactions/${this.editingId}/`, this.rulePayload())
+        } else {
+          await axios.post('/recurring-transactions/', this.rulePayload())
+        }
+      } catch (error: any) {
+        this.saveError = error?.response?.data?.error || 'Could not save that recurring rule.'
+        return
       }
       this.closeDialog()
       this.loadRules()
@@ -362,6 +404,12 @@ export default defineComponent({
 .due-title {
   color: var(--bb-text-strong, #111827);
   font-weight: 800;
+  margin: 0;
+}
+
+.schedule-preview {
+  color: var(--bb-text-muted, #6b7280);
+  font-size: 0.875rem;
   margin: 0;
 }
 

@@ -50,6 +50,32 @@ class RecurringTests(APITestCase):
         self.checking.refresh_from_db()
         self.assertEqual(self.checking.total, Decimal("90.00"))
 
+    def test_rule_stops_after_end_date(self) -> None:
+        created = self.client.post(
+            "/recurring-transactions/",
+            {
+                "title": "Phone plan",
+                "transaction_type": "Expense",
+                "category": "Bills and utilities",
+                "total": "10.00",
+                "account_id": str(self.checking.id),
+                "frequency": "monthly",
+                "interval": 1,
+                "start_date": "2026-05-01",
+                "end_date": "2026-06-15",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+
+        due = self.client.get("/recurring-transactions/due/?through=2026-12-31")
+        self.assertEqual(
+            [item["due_date"] for item in due.data],
+            ["2026-05-01", "2026-06-01"],
+        )
+        rule = RecurringTransaction.objects.get(id=created.data["id"])
+        self.assertFalse(rule.active)
+
     def test_recurring_transfer_posts_once(self) -> None:
         created = self.client.post(
             "/recurring-transactions/",

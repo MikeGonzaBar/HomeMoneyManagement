@@ -7,14 +7,16 @@
                 <v-card-title class="pa-6 pb-2">
                     <div class="d-flex align-center">
                         <v-avatar size="40" class="me-3 budget-gradient">
-                            <v-icon color="white">{{ editedItem.id ? 'mdi-pencil' : 'mdi-plus' }}</v-icon>
+                            <v-icon color="white">{{ editedItem.id ? 'mdi-pencil' : repeatActive ? 'mdi-repeat' : 'mdi-plus' }}</v-icon>
                         </v-avatar>
                         <div class="min-w-0">
                             <h3 id="transaction-dialog-title" class="text-h5 font-weight-bold budget-text-gradient mb-0">
                                 {{ formTitle }}
                             </h3>
                             <p id="transaction-dialog-subtitle" class="text-caption text-grey-darken-1 mb-0">
-                                Enter transaction details
+                                {{ repeatActive
+                                    ? 'Schedule a repeating entry. Each occurrence waits for your confirmation.'
+                                    : 'Enter transaction details' }}
                             </p>
                         </div>
                         <v-btn icon="mdi-close" variant="text" class="ms-auto"
@@ -31,7 +33,7 @@
                                     @update:model-value="touched.transaction_type = true"></v-select>
                             </v-col>
                             <v-col cols="12" md="6">
-                                <DateField v-model="editedItem.date" label="Date"
+                                <DateField v-model="editedItem.date" :label="repeatActive ? 'Start date' : 'Date'"
                                     :error-messages="fieldError('date')"
                                     @blur="touched.date = true"></DateField>
                             </v-col>
@@ -85,6 +87,28 @@
                                     @update:model-value="touched.category = true"></v-select>
                             </v-col>
                         </v-row>
+                        <template v-if="canRepeat">
+                            <v-switch v-model="repeat.enabled" color="primary" density="compact" hide-details
+                                label="Repeat this transaction" class="mt-2 mb-1"></v-switch>
+                            <template v-if="repeatActive">
+                                <v-row dense>
+                                    <v-col cols="12" md="4">
+                                        <v-select v-model="repeat.frequency" :items="frequencyOptions"
+                                            label="Frequency" variant="outlined" rounded="lg"></v-select>
+                                    </v-col>
+                                    <v-col cols="12" md="4">
+                                        <v-text-field v-model="repeat.interval" label="Every" type="number"
+                                            min="1" step="1" inputmode="numeric" variant="outlined" rounded="lg"
+                                            :error-messages="repeatIntervalValid ? [] : ['Enter a whole number of 1 or more.']"></v-text-field>
+                                    </v-col>
+                                    <v-col cols="12" md="4">
+                                        <DateField v-model="repeat.end_date" label="Repeat until (optional)" clearable
+                                            :error-messages="repeatRangeValid ? [] : ['Choose a date on or after the start date.']"></DateField>
+                                    </v-col>
+                                </v-row>
+                                <p class="repeat-summary">{{ repeatSummary }}</p>
+                            </template>
+                        </template>
                     </v-container>
 
                     <v-alert v-if="saveError" type="error" variant="tonal" density="compact" class="mt-2">
@@ -103,7 +127,7 @@
                     <v-btn color="primary" @click="save" :disabled="!isFormValid || saving" :loading="saving"
                         rounded="lg" class="smooth-transition"
                         :aria-describedby="missingSummary ? 'transaction-missing' : undefined">
-                        {{ editedItem.id ? 'Update' : 'Create' }}
+                        {{ editedItem.id ? 'Update' : repeatActive ? 'Schedule' : 'Create' }}
                     </v-btn>
                 </v-card-actions>
             </v-card>
@@ -149,8 +173,9 @@
 
 <script lang="ts">
 import axios from '@/services/api';
-import { CATEGORIES, TRANSACTION_TYPES } from '@/constants/taxonomy';
+import { CATEGORIES, RECURRING_TRANSACTION_TYPES, TRANSACTION_TYPES } from '@/constants/taxonomy';
 import { todayLocalISO } from '@/services/calendarDate';
+import { isRecurrenceRangeValid, scheduleLabel } from '@/services/recurringSchedule';
 import DateField from '@/components/DateField.vue';
 import {
     blankTransactionDraft,
@@ -191,6 +216,14 @@ const blankTouched = (): TouchedFields => ({
     to_account_id: false,
 });
 
+/** Repeat settings stay out of the shared TransactionDraft: they only apply to new entries. */
+const blankRepeat = () => ({
+    enabled: false,
+    frequency: 'monthly',
+    interval: 1,
+    end_date: '',
+});
+
 /**
  * Shared create / edit / delete dialog for transactions.
  *
@@ -224,14 +257,47 @@ export default {
             deleteError: '',
             touched: blankTouched(),
             editedItem: blankTransactionDraft() as Transaction,
+            repeat: blankRepeat(),
             // Sorted copy so the in-place sort never touches the shared list.
             categories: [...CATEGORIES].sort(),
             transactionTypes: TRANSACTION_TYPES,
+            frequencyOptions: [
+                { title: 'Daily', value: 'daily' },
+                { title: 'Weekly', value: 'weekly' },
+                { title: 'Monthly', value: 'monthly' },
+                { title: 'Yearly', value: 'yearly' },
+            ],
         };
     },
     computed: {
         formTitle(): string {
-            return (this as any).editedItem.id ? 'Edit Transaction' : 'New Transaction';
+            if ((this as any).editedItem.id) return 'Edit Transaction';
+            return (this as any).repeatActive ? 'New Recurring Transaction' : 'New Transaction';
+        },
+        // Recurring rules only exist for income, expenses and transfers.
+        canRepeat(): boolean {
+            return !(this as any).editedItem.id
+                && RECURRING_TRANSACTION_TYPES.includes((this as any).editedItem.transaction_type);
+        },
+        repeatActive(): boolean {
+            return (this as any).canRepeat && (this as any).repeat.enabled;
+        },
+        repeatIntervalValid(): boolean {
+            const interval = Number((this as any).repeat.interval);
+            return Number.isInteger(interval) && interval >= 1;
+        },
+        repeatRangeValid(): boolean {
+            return isRecurrenceRangeValid(
+                (this as any).editedItem.date,
+                (this as any).repeat.end_date,
+            );
+        },
+        repeatSummary(): string {
+            return scheduleLabel(
+                (this as any).repeat.frequency,
+                Number((this as any).repeat.interval) || 1,
+                (this as any).repeat.end_date,
+            );
         },
         internalAccounts(): Array<{ title: string; value: string }> {
             return ((this as any).accounts as Account[]).map((account) => ({
@@ -240,7 +306,9 @@ export default {
             }));
         },
         isFormValid(): boolean {
-            return isTransactionFormValid((this as any).editedItem, (this as any).accounts);
+            const base = isTransactionFormValid((this as any).editedItem, (this as any).accounts);
+            if (!(this as any).repeatActive) return base;
+            return base && (this as any).repeatIntervalValid && (this as any).repeatRangeValid;
         },
         missingSummary(): string {
             return missingTransactionSummary((this as any).editedItem, (this as any).accounts);
@@ -280,6 +348,7 @@ export default {
             }
             (this as any).editedItem = draft;
             (this as any).touched = blankTouched();
+            (this as any).repeat = blankRepeat();
             (this as any).saveError = '';
             (this as any).dialog = true;
         },
@@ -302,6 +371,7 @@ export default {
             (this as any).$nextTick(() => {
                 (this as any).editedItem = blankTransactionDraft();
                 (this as any).touched = blankTouched();
+                (this as any).repeat = blankRepeat();
                 (this as any).saveError = '';
             });
         },
@@ -361,9 +431,30 @@ export default {
                 item.to_account_id = null;
             }
             const isNew = !item.id;
-            const request = isNew
-                ? axios.post('/transactions/create/', item)
-                : axios.patch(`/transactions/update/${item.id}/`, item);
+            const recurring = (this as any).repeatActive;
+            let request: any;
+            if (recurring) {
+                // A rule is not a posted transaction: its occurrences stay due
+                // until the user confirms them on the Recurring page.
+                request = axios.post('/recurring-transactions/', {
+                    title: item.title,
+                    transaction_type: item.transaction_type,
+                    category: item.transaction_type === 'Transfer' ? 'Transfer' : item.category,
+                    total: Number(item.total),
+                    frequency: (this as any).repeat.frequency,
+                    interval: Number((this as any).repeat.interval),
+                    start_date: item.date,
+                    end_date: (this as any).repeat.end_date || null,
+                    active: true,
+                    ...(item.transaction_type === 'Transfer'
+                        ? { from_account_id: item.from_account_id, to_account_id: item.to_account_id }
+                        : { account_id: item.account_id }),
+                });
+            } else {
+                request = isNew
+                    ? axios.post('/transactions/create/', item)
+                    : axios.patch(`/transactions/update/${item.id}/`, item);
+            }
             (this as any).saving = true;
             (this as any).saveError = '';
             request
@@ -371,7 +462,7 @@ export default {
                     const transaction = isNew
                         ? response.data
                         : (response.data.updated_transaction ?? response.data);
-                    (this as any).$emit('saved', { transaction, isNew });
+                    (this as any).$emit('saved', { transaction, isNew, recurring });
                     (this as any).close();
                 })
                 .catch((error: any) => {
@@ -414,6 +505,12 @@ export default {
 .transaction-dialog__missing {
     flex: 1 1 auto;
     min-width: 12rem;
+}
+
+.repeat-summary {
+    color: var(--bb-text-muted, #6b7280);
+    font-size: 0.8125rem;
+    margin: 0 0 0.5rem;
 }
 
 :deep(.v-field) {

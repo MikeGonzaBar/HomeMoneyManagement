@@ -416,6 +416,7 @@ export default {
       (this as any).getTransactions();
       (this as any).getAccounts();
       (this as any).getBudgetSummary();
+      (this as any).getDueSoon();
       (this as any).refreshAccountSummary();
     },
     handleTransactionDeleted() {

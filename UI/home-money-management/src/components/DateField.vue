@@ -3,8 +3,8 @@
     <template v-slot:activator="{ props }">
       <v-text-field v-bind="props" :model-value="formatCalendarDate(modelValue)" :label="label"
         :density="density" :variant="variant" :rounded="rounded" :hide-details="hideDetails"
-        :error-messages="errorMessages" readonly append-inner-icon="mdi-calendar"
-        @blur="$emit('blur')"></v-text-field>
+        :error-messages="errorMessages" :clearable="clearable" readonly append-inner-icon="mdi-calendar"
+        @click:clear="$emit('update:modelValue', '')" @blur="$emit('blur')"></v-text-field>
     </template>
     <!-- The library picker speaks Date objects while the app stores calendar
          dates, so convert on the way in and out or the day can shift by one. -->
@@ -33,6 +33,7 @@ export default defineComponent({
     rounded: { type: [String, Number] as PropType<string | number>, default: undefined },
     hideDetails: { type: [Boolean, String] as PropType<boolean | 'auto'>, default: undefined },
     errorMessages: { type: [String, Array] as PropType<string | readonly string[]>, default: undefined },
+    clearable: { type: Boolean, default: false },
   },
   emits: ['update:modelValue', 'blur'],
   data() {
