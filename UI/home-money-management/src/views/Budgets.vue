@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main class="w-full px-4 sm:px-6 py-6">
+    <main id="main-content" tabindex="-1" class="w-full px-4 sm:px-6 py-6">
       <div class="page-heading">
         <div>
           <h1 class="text-gray-900 text-3xl font-bold tracking-tight">Budgets</h1>

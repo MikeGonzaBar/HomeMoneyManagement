@@ -3,6 +3,11 @@ import { defineComponent } from 'vue';
 import { getCategoryStyle } from '@/constants/categoryStyles';
 import { getStoredSession } from '@/services/session';
 import { parseCalendarDate, formatCalendarDate, todayLocalISO } from '@/services/calendarDate';
+import {
+  transactionActionName as buildTransactionActionName,
+  transactionIdentityLabel as buildTransactionIdentityLabel,
+  type TransactionActionRow,
+} from '@/services/transactionActionName';
 import AppHeader from '@/components/AppHeader.vue';
 import TransactionDialog from '@/components/TransactionDialog.vue';
 import AccountDialog from '@/components/AccountDialog.vue';
@@ -278,7 +283,7 @@ export default defineComponent({
       const acc = this.accounts.find((a) => a.id === id);
       return acc?.account_name || '-';
     },
-    // Same sign/rounding rules as the desktop row and CSV export: income and
+    // Same sign/rounding rules as the mobile card and CSV export: income and
     // external deposits are positive, expenses and external withdrawals
     // negative, everything else carries no sign. Cents are always shown so a
     // large or single-decimal amount stays legible on the mobile card.
@@ -293,6 +298,35 @@ export default defineComponent({
         sign = '-';
       }
       return `${sign}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    },
+    tableAmount(t: Transaction): string {
+      const sign = t.transaction_type === 'Income' ? '+' : t.transaction_type === 'Expense' ? '-' : '';
+      return `${sign}$${Math.abs(t.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    },
+    transactionActionRow(transaction: Transaction): TransactionActionRow {
+      return {
+        id: transaction.id,
+        description: transaction.title,
+        date: this.formatDate(transaction.date),
+        account: this.getAccountName(transaction),
+        amount: this.tableAmount(transaction),
+      };
+    },
+    visibleTransactionActionRows(): TransactionActionRow[] {
+      return this.paginatedTransactions.map((transaction) => this.transactionActionRow(transaction));
+    },
+    transactionActionLabel(t: Transaction, action: 'Edit' | 'Delete'): string {
+      return buildTransactionActionName(
+        action,
+        this.transactionActionRow(t),
+        this.visibleTransactionActionRows(),
+      );
+    },
+    transactionIdentityLabel(t: Transaction): string {
+      return buildTransactionIdentityLabel(
+        this.transactionActionRow(t),
+        this.visibleTransactionActionRows(),
+      );
     },
     formatDate(dateStr: string): string {
       return formatCalendarDate(dateStr);

@@ -52,6 +52,22 @@ export function normalizeType(accountType?: string): string {
   return (accountType ?? '').replace(/\s+(Account|Card)$/i, '').trim()
 }
 
+/** Translate known legacy Spanish values for display without changing stored account types. */
+export function accountTypeLabel(accountType?: string): string {
+  const original = accountType?.trim() ?? ''
+  switch (normalizeType(original).toLowerCase()) {
+    case 'débito':
+    case 'debit':
+      return 'Debit'
+    case 'efectivo':
+      return 'Cash'
+    case 'crédito':
+      return 'Credit Card'
+    default:
+      return original
+  }
+}
+
 export function groupKeyFor(accountType?: string): GroupKey {
   const type = normalizeType(accountType).toLowerCase()
   if (type === 'savings') return 'savings'

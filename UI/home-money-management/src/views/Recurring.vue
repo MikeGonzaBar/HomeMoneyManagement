@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main class="w-full px-4 sm:px-6 py-6">
+    <main id="main-content" tabindex="-1" class="w-full px-4 sm:px-6 py-6">
       <div class="page-heading">
         <div>
           <h1 class="text-gray-900 text-3xl font-bold tracking-tight">Recurring Transactions</h1>
@@ -15,7 +15,7 @@
         <div class="panel-header">
           <div>
             <h2>Due Soon</h2>
-            <p>Generated through {{ throughDate }}</p>
+            <p>Generated through {{ formatDate(throughDate) }}</p>
           </div>
           <v-btn class="due-refresh-button" variant="outlined" :loading="loadingDue" @click="loadDue">Refresh</v-btn>
         </div>
@@ -165,7 +165,7 @@
 import { defineComponent } from 'vue'
 import axios from '@/services/api'
 import { getStoredSession } from '@/services/session'
-import { todayLocalISO } from '@/services/calendarDate'
+import { formatCalendarDate, todayLocalISO } from '@/services/calendarDate'
 import { isRecurrenceRangeValid, scheduleLabel, schedulePreview } from '@/services/recurringSchedule'
 import AppHeader from '@/components/AppHeader.vue'
 import DateField from '@/components/DateField.vue'
@@ -291,6 +291,9 @@ export default defineComponent({
   },
   methods: {
     scheduleLabel,
+    formatDate(date: string): string {
+      return formatCalendarDate(date)
+    },
     openNew() {
       this.editingId = null
       this.form = blankForm()

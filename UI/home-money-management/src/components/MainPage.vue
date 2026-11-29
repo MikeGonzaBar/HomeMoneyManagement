@@ -2,7 +2,8 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main id="main-content" class="w-full">
+    <main id="main-content" tabindex="-1" class="w-full">
+      <h1 class="sr-only">Dashboard</h1>
       <div class="px-4 sm:px-6 py-6">
         <!-- Still loading: never flash zeros or onboarding while a fetch is in flight. -->
         <section v-if="stage === 'loading'" class="dashboard-panel dashboard-state-card" aria-live="polite">
@@ -123,7 +124,7 @@
                       Try again
                     </button>
                   </div>
-                  <TableData v-else :transactions="filteredTransactions" :has-accounts="accounts.length > 0"
+                  <TableData v-else :transactions="filteredTransactions" :accounts="accounts" :has-accounts="accounts.length > 0"
                     :search-query="searchQuery" @clearSearch="searchQuery = ''"
                     @create="openAddTransaction" @edit="openEditTransaction" @delete="openDeleteTransaction"
                     @createAccount="openAddAccount" />
@@ -136,7 +137,8 @@
               <!-- Spending Analysis Widget -->
               <section v-if="analyticsVisible" class="dashboard-panel dashboard-analysis-panel">
                 <div class="dashboard-analysis-header">
-                  <h2 class="dashboard-section-title">Spending Categories</h2>
+                  <h2 id="spending-categories-heading" ref="spendingCategoriesHeading" tabindex="-1"
+                    class="dashboard-section-title">Spending Categories</h2>
                 </div>
                 <div class="dashboard-analysis-body">
                   <PieChart :transactions="transactions" />
@@ -157,7 +159,8 @@
                 <p class="text-sm text-gray-500">Where your money came from and where it went</p>
               </div>
               <v-select v-model="chartPeriod" :items="chartPeriodOptions" density="compact" variant="outlined"
-                rounded="lg" hide-details class="chart-period-select financial-period-select shrink-0 text-sm"></v-select>
+                rounded="lg" hide-details aria-label="Chart period"
+                class="chart-period-select financial-period-select shrink-0 text-sm"></v-select>
             </div>
             <Projections :transactions="transactions" :accounts="accounts" />
           </section>
@@ -240,6 +243,8 @@ interface Transaction {
   total: number;
   owner_id: string;
   account_id: string;
+  from_account_id?: string;
+  to_account_id?: string;
 }
 
 interface Data {
@@ -258,6 +263,7 @@ interface Data {
   openedReviewBatchId: string | null;
   statementImportOpen: boolean;
   showUploadPanel: boolean;
+  dashboardFocusTarget: 'spending-categories' | 'statement-upload' | '';
 }
 
 export default {
@@ -304,6 +310,7 @@ export default {
       openedReviewBatchId: null,
       statementImportOpen: false,
       showUploadPanel: false,
+      dashboardFocusTarget: '',
     }
   },
   computed: {
@@ -373,13 +380,43 @@ export default {
       );
     }
   },
+  watch: {
+    stage() {
+      (this as any).$nextTick(() => (this as any).focusRequestedDashboardTarget());
+    },
+    showUploadPanel() {
+      (this as any).$nextTick(() => (this as any).focusRequestedDashboardTarget());
+    },
+  },
   mounted() {
+    const focusTarget = (this as any).$route.query.focus;
+    if (focusTarget === 'spending-categories' || focusTarget === 'statement-upload') {
+      (this as any).dashboardFocusTarget = focusTarget;
+      if (focusTarget === 'statement-upload') (this as any).showUploadPanel = true;
+      (this as any).$nextTick(() => (this as any).focusRequestedDashboardTarget());
+    }
     (this as any).getAccounts();
     (this as any).getTransactions();
     (this as any).getBudgetSummary();
     (this as any).getDueSoon();
   },
   methods: {
+    focusRequestedDashboardTarget() {
+      const target = (this as any).dashboardFocusTarget;
+      if (!target) return;
+
+      if (target === 'spending-categories') {
+        const heading = (this as any).$refs.spendingCategoriesHeading as HTMLElement | undefined;
+        if (!heading) return;
+        heading.focus();
+      } else {
+        const panel = (this as any).$refs.uploadPanel;
+        if (!panel?.focusHeading) return;
+        panel.focusHeading();
+      }
+
+      (this as any).dashboardFocusTarget = '';
+    },
     // ---- Dialog hosts -----------------------------------------------------
 
     openAddAccount() {

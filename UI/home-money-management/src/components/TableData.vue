@@ -27,7 +27,7 @@
                         <p>{{ formatDate(item.date) }} · {{ item.category }}</p>
                     </div>
                     <strong :class="item.transaction_type === 'Income' ? 'text-success' : item.transaction_type === 'Expense' ? 'text-error' : ''">
-                        {{ item.transaction_type === 'Income' ? '+' : item.transaction_type === 'Expense' ? '-' : '' }}{{ formatMoney(item.total) }}
+                        {{ signedAmount(item) }}
                     </strong>
                 </div>
                 <div class="mobile-transaction-foot">
@@ -35,9 +35,13 @@
                         {{ item.transaction_type }}
                     </span>
                     <div class="mobile-transaction-actions">
-                        <button type="button" class="bb-button bb-button-muted mobile-action" :aria-label="`Edit ${item.title}`"
+                        <button type="button" class="bb-button bb-button-muted mobile-action"
+                            :aria-label="transactionActionLabel(item, 'Edit')"
+                            :title="transactionActionLabel(item, 'Edit')"
                             @click="$emit('edit', item)">Edit</button>
-                        <button type="button" class="bb-button mobile-action mobile-action-danger" :aria-label="`Delete ${item.title}`"
+                        <button type="button" class="bb-button mobile-action mobile-action-danger"
+                            :aria-label="transactionActionLabel(item, 'Delete')"
+                            :title="transactionActionLabel(item, 'Delete')"
                             @click="$emit('delete', item)">Delete</button>
                     </div>
                 </div>
@@ -63,7 +67,7 @@
             <template v-slot:item.total="{ item }">
                 <span class="font-weight-bold"
                     :class="asTransaction(item).transaction_type === 'Income' ? 'text-success' : asTransaction(item).transaction_type === 'Expense' ? 'text-error' : 'text-grey-darken-1'">
-                    {{ asTransaction(item).transaction_type === 'Income' ? '+' : asTransaction(item).transaction_type === 'Expense' ? '-' : '' }}{{ formatMoney(asTransaction(item).total) }}
+                    {{ signedAmount(asTransaction(item)) }}
                 </span>
             </template>
 
@@ -82,9 +86,13 @@
 
             <template v-slot:item.actions="{ item }">
                 <div class="table-row-actions">
-                    <button type="button" class="table-icon-action" :aria-label="`Edit ${asTransaction(item).title}`"
+                    <button type="button" class="table-icon-action"
+                        :aria-label="transactionActionLabel(asTransaction(item), 'Edit')"
+                        :title="transactionActionLabel(asTransaction(item), 'Edit')"
                         @click="$emit('edit', asTransaction(item))"><v-icon size="18">mdi-pencil</v-icon></button>
-                    <button type="button" class="table-icon-action is-danger" :aria-label="`Delete ${asTransaction(item).title}`"
+                    <button type="button" class="table-icon-action is-danger"
+                        :aria-label="transactionActionLabel(asTransaction(item), 'Delete')"
+                        :title="transactionActionLabel(asTransaction(item), 'Delete')"
                         @click="$emit('delete', asTransaction(item))"><v-icon size="18">mdi-delete</v-icon></button>
                 </div>
             </template>
@@ -124,6 +132,12 @@
 import { getCategoryStyle as getCategoryStyleUtil } from '@/constants/categoryStyles';
 import { toMoneyNumber } from '@/services/money';
 import { formatCalendarDate } from '@/services/calendarDate';
+import { transactionActionName as buildTransactionActionName } from '@/services/transactionActionName';
+
+interface Account {
+    id: number;
+    account_name: string;
+}
 
 interface Transaction {
     id: number;
@@ -148,6 +162,10 @@ export default {
         transactions: {
             type: Array as () => Transaction[],
             required: true
+        },
+        accounts: {
+            type: Array as () => Account[],
+            default: () => []
         },
         hasAccounts: {
             type: Boolean,
@@ -219,6 +237,34 @@ export default {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
             }).format(Math.abs(toMoneyNumber(value)));
+        },
+        signedAmount(transaction: Transaction): string {
+            const sign = transaction.transaction_type === 'Income'
+                ? '+'
+                : transaction.transaction_type === 'Expense' ? '-' : '';
+            return `${sign}${this.formatMoney(transaction.total)}`;
+        },
+        getAccountName(transaction: Transaction): string {
+            const accountName = (id?: string) => (this as any).accounts
+                .find((account: Account) => account.id === Number(id))?.account_name;
+            if (transaction.transaction_type === 'Transfer') {
+                const from = accountName(transaction.from_account_id);
+                const to = accountName(transaction.to_account_id);
+                if (from && to) return `From ${from} to ${to}`;
+                return from || to || '-';
+            }
+            return accountName(transaction.account_id) || '-';
+        },
+        transactionActionLabel(transaction: Transaction, action: 'Edit' | 'Delete'): string {
+            const identify = (row: Transaction) => ({
+                id: row.id,
+                description: row.title,
+                date: this.formatDate(row.date),
+                account: this.getAccountName(row),
+                amount: this.signedAmount(row),
+            });
+            const visibleRows = (this as any).internalTransactions.map(identify);
+            return buildTransactionActionName(action, identify(transaction), visibleRows);
         },
         getCategoryStyle(category: string) {
             return getCategoryStyleUtil(category);

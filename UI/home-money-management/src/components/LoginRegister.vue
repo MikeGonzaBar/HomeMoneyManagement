@@ -1,5 +1,5 @@
 <template>
-    <div class="login-register-container">
+    <main id="main-content" tabindex="-1" class="login-register-container">
         <!-- Main Content Container -->
         <div class="main-content-wrapper">
             <!-- Right Side - Login Form -->
@@ -10,10 +10,11 @@
                     <v-card-title :class="$vuetify.display.mobile ? 'pa-4 pb-2 text-center' : 'pa-8 pb-4 text-center'">
                         <div class="d-flex flex-column align-center">
                             <v-avatar :size="$vuetify.display.mobile ? 60 : 80" class="mb-4 budget-gradient">
-                                <v-img src="@/assets/logo-192.png" alt="Home Money Management" />
+                                <img src="@/assets/logo-192.png" alt="Budget Buddy" class="h-full w-full object-cover" />
                             </v-avatar>
-                            <h1 :class="$vuetify.display.mobile ? 'text-h5' : 'text-h4'"
-                                class="font-weight-bold budget-text-gradient mb-2">Get Started</h1>
+                            <h1 id="auth-form-heading" aria-live="polite" aria-atomic="true"
+                                :class="$vuetify.display.mobile ? 'text-h5' : 'text-h4'"
+                                class="font-weight-bold budget-text-gradient mb-2">{{ cardTitle }}</h1>
                             <p :class="$vuetify.display.mobile ? 'text-caption' : 'text-body-1'"
                                 class="text-grey-darken-1 mb-0">Manage your finances with ease</p>
                         </div>
@@ -21,7 +22,8 @@
 
                     <v-card-text :class="$vuetify.display.mobile ? 'pa-4 pt-2' : 'pa-8 pt-2'">
                         <!-- Login Form -->
-                        <v-form v-if="(this as any).loginFormVisible" class="auth-form" @submit.prevent="(this as any).login">
+                        <v-form v-if="(this as any).loginFormVisible" aria-labelledby="auth-form-heading"
+                            class="auth-form" @submit.prevent="(this as any).login">
                             <v-text-field v-model="(this as any).loginUsername" label="Username" autocomplete="username"
                                 variant="outlined" rounded="lg" prepend-inner-icon="mdi-account" class="auth-field"
                                 :class="$vuetify.display.mobile ? 'mb-3' : 'mb-4'" required></v-text-field>
@@ -49,7 +51,8 @@
                         </v-form>
 
                         <!-- Register Form -->
-                        <v-form v-else class="auth-form" @submit.prevent="(this as any).register">
+                        <v-form v-else aria-labelledby="auth-form-heading" class="auth-form"
+                            @submit.prevent="(this as any).register">
                             <v-text-field v-model="(this as any).registerUsername" label="Username" autocomplete="username"
                                 variant="outlined" rounded="lg" prepend-inner-icon="mdi-account" class="auth-field"
                                 :class="$vuetify.display.mobile ? 'mb-3' : 'mb-3'" required></v-text-field>
@@ -105,7 +108,7 @@
                 </v-card>
             </div>
         </div>
-    </div>
+    </main>
 </template>
 
 <script lang="ts">
@@ -130,7 +133,7 @@ export default {
     },
     computed: {
         cardTitle(): string {
-            return (this as any).loginFormVisible ? 'Login' : 'Register';
+            return (this as any).loginFormVisible ? 'Sign in' : 'Create an account';
         },
         toggleButtonText(): string {
             return (this as any).loginFormVisible

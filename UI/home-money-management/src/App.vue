@@ -453,6 +453,12 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   display: none;
 }
 
+@media (max-width: 1279px) {
+  .bb-phone-nav {
+    display: block;
+  }
+}
+
 .bb-phone-nav {
   position: relative;
 }

@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main class="w-full px-4 sm:px-6 py-6">
+    <main id="main-content" tabindex="-1" class="w-full px-4 sm:px-6 py-6">
       <!-- Page title + layout controls -->
       <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
@@ -180,6 +180,7 @@ import { getStoredSession } from '@/services/session';
 import { toMoneyNumber } from '@/services/money';
 import {
   ACCOUNT_GROUPS,
+  accountTypeLabel,
   creditUtilization,
   filterAccounts,
   groupAccounts,
@@ -270,7 +271,7 @@ export default {
           canAddSubaccount: group.bank !== NO_INSTITUTION,
           // Mixed types are the point of this view, so name them.
           meta: `${group.accounts.length} account${group.accounts.length === 1 ? '' : 's'} · ${
-            [...new Set(group.accounts.map((account) => account.account_type))].join(' · ')}`,
+            [...new Set(group.accounts.map((account) => accountTypeLabel(account.account_type)))].join(' · ')}`,
           subtotal: group.subtotal,
           cards: group.accounts.map((account) => this.toCard(account)),
         }));
@@ -372,7 +373,7 @@ export default {
         name: account.account_name,
         // Cash has no institution, so keep whatever label it was given.
         bank: account.institution_name || account.bank || NO_INSTITUTION,
-        typeLabel: account.account_type,
+        typeLabel: accountTypeLabel(account.account_type),
         groupKey,
         icon: GROUP_ICONS[groupKey],
         badge,

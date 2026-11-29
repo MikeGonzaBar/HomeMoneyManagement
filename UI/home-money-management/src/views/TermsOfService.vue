@@ -2,7 +2,7 @@
   <div class="bg-gray-50">
     <AppHeader :userData="userData" />
 
-    <main class="w-full">
+    <main id="main-content" tabindex="-1" class="w-full">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
           <h1 class="text-3xl font-bold text-gray-900 mb-6">Terms of Service</h1>

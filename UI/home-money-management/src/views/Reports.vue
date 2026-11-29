@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased flex flex-col">
     <AppHeader :userData="userData" />
 
-    <main class="reports-main flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-6 py-8 lg:py-10">
+    <main id="main-content" tabindex="-1" class="reports-main flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-6 py-8 lg:py-10">
       <!-- Page Heading & Controls -->
       <div class="reports-page-header">
         <div class="min-w-0">
@@ -43,8 +43,12 @@
           </v-menu>
           <button
             class="bb-button bb-button-primary"
-            :disabled="!analytics"
-            :aria-label="analytics ? 'Export report (CSV)' : 'Export report unavailable while report is loading'"
+            :disabled="analyticsStatus !== 'success' || !analytics"
+            :aria-label="analyticsStatus === 'error'
+              ? 'Export CSV unavailable because the report could not load.'
+              : analyticsStatus === 'success' && analytics
+                ? 'Export report (CSV)'
+                : 'Export report unavailable while report is loading'"
             @click="exportReport">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
@@ -108,7 +112,7 @@
         <div class="reports-card reports-chart-card lg:col-span-3">
           <div class="reports-card-header">
             <div>
-              <h3 class="text-lg font-bold text-gray-900">Cashflow Forecast</h3>
+              <h2 class="text-lg font-bold text-gray-900">Cashflow Forecast</h2>
               <p class="text-sm text-gray-500">Next {{ forecast?.months || 6 }} months using recurring items, budgets, and history</p>
             </div>
           </div>
@@ -116,9 +120,9 @@
             <article v-for="month in forecastMonths" :key="month.month" class="forecast-month">
               <p class="forecast-label">{{ formatForecastMonth(month.month) }}</p>
               <p class="forecast-net" :class="month.expected_net < 0 ? 'negative' : ''">
-                {{ month.expected_net >= 0 ? '+' : '' }}${{ month.expected_net.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
+                {{ month.expected_net >= 0 ? `+${formatCurrency(month.expected_net)}` : formatCurrency(month.expected_net) }}
               </p>
-              <p class="forecast-meta">In ${{ month.expected_income.toLocaleString('en-US', { maximumFractionDigits: 0 }) }} · Out ${{ month.expected_expenses.toLocaleString('en-US', { maximumFractionDigits: 0 }) }}</p>
+              <p class="forecast-meta">In {{ formatCurrency(month.expected_income) }} · Out {{ formatCurrency(month.expected_expenses) }}</p>
             </article>
           </div>
           <details class="reports-data-disclosure">
@@ -142,7 +146,7 @@
         <div class="reports-card reports-chart-card lg:col-span-2">
           <div class="reports-card-header">
             <div>
-              <h3 class="text-lg font-bold text-gray-900">Income and spending</h3>
+              <h2 class="text-lg font-bold text-gray-900">Income and spending</h2>
               <p class="text-sm text-gray-500">Overview of the last 6 months</p>
             </div>
             <div class="flex items-center gap-4 text-xs font-bold">
@@ -191,33 +195,37 @@
         <!-- Net worth -->
         <div class="reports-card reports-chart-card">
           <div class="mb-6">
-            <h3 class="text-lg font-bold text-gray-900">Net worth</h3>
+            <h2 class="text-lg font-bold text-gray-900">Net worth</h2>
             <p class="text-sm text-gray-500">Cumulative performance</p>
           </div>
-          <div class="mb-8">
-            <div class="text-4xl font-black text-brand-primary">${{ netWorth.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</div>
-            <p class="text-xs font-medium mt-1 flex items-center gap-1"
-              :class="netWorthChange >= 0 ? 'text-green-500' : 'text-red-500'">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  :d="netWorthChange >= 0 ? 'M7 11l5-5m0 0l5 5m-5-5v12' : 'M7 13l5 5m0 0l5-5m-5 5V6'"></path>
+          <template v-if="analyticsStatus === 'success'">
+            <div class="mb-8">
+              <div class="text-4xl font-black text-brand-primary">${{ netWorth.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</div>
+              <p class="text-xs font-medium mt-1 flex items-center gap-1"
+                :class="netWorthChange >= 0 ? 'text-green-500' : 'text-red-500'">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    :d="netWorthChange >= 0 ? 'M7 11l5-5m0 0l5 5m-5-5v12' : 'M7 13l5 5m0 0l5-5m-5 5V6'"></path>
+                </svg>
+                {{ netWorthChange >= 0 ? '+' : '' }}${{ Math.abs(netWorthChange).toLocaleString('en-US', { minimumFractionDigits: 0 }) }} this period
+              </p>
+            </div>
+            <div class="reports-net-worth-chart">
+              <svg class="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
+                <path :d="netWorthAreaPath" fill="currentColor" class="text-brand-primary/20"></path>
+                <path :d="netWorthPath" fill="none" stroke="currentColor" stroke-width="2" class="text-brand-primary"></path>
               </svg>
-              {{ netWorthChange >= 0 ? '+' : '' }}${{ Math.abs(netWorthChange).toLocaleString('en-US', { minimumFractionDigits: 0 }) }} this period
-            </p>
-          </div>
-          <div class="reports-net-worth-chart">
-            <svg class="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
-              <path :d="netWorthAreaPath" fill="currentColor" class="text-brand-primary/20"></path>
-              <path :d="netWorthPath" fill="none" stroke="currentColor" stroke-width="2" class="text-brand-primary"></path>
-            </svg>
-          </div>
+            </div>
+          </template>
+          <p v-else-if="analyticsStatus === 'error'" class="text-sm text-gray-500" role="status">Net worth is unavailable.</p>
+          <p v-else class="text-sm text-gray-500" role="status">Loading net worth…</p>
         </div>
 
         <!-- Spending by Category Over Time -->
         <div class="reports-card reports-chart-card lg:col-span-3">
           <div class="reports-card-header">
             <div>
-              <h3 class="text-lg font-bold text-gray-900">Spending by Category Over Time</h3>
+              <h2 class="text-lg font-bold text-gray-900">Spending by Category Over Time</h2>
               <p class="text-sm text-gray-500">Variable costs trend analysis</p>
             </div>
             <div class="flex flex-wrap items-center gap-4 text-xs font-bold">
@@ -249,8 +257,8 @@
 
         <!-- Top Categories -->
         <div class="reports-card lg:col-span-1">
-          <h3 class="text-lg font-bold text-gray-900 mb-6">Top Categories</h3>
-          <div class="space-y-5">
+          <h2 class="text-lg font-bold text-gray-900 mb-6">Top Categories</h2>
+          <div v-if="analyticsStatus === 'success'" class="space-y-5">
             <div v-for="(tc, i) in topCategories" :key="tc.category" class="space-y-2">
               <div class="flex justify-between text-sm">
                 <span class="font-medium text-gray-900">{{ tc.category }}</span>
@@ -264,9 +272,12 @@
             </div>
             <p v-if="topCategories.length === 0" class="text-sm text-gray-500">No expense data for this period.</p>
           </div>
+          <p v-else-if="analyticsStatus === 'error'" class="text-sm text-gray-500" role="status">Top categories are unavailable.</p>
+          <p v-else class="text-sm text-gray-500" role="status">Loading top categories…</p>
           <button
             class="bb-button bb-button-secondary w-full mt-8"
-            @click="$router.push('/')">
+            aria-label="Go to Dashboard: Spending Categories"
+            @click="$router.push({ path: '/', query: { focus: 'spending-categories' } })">
             View Category Breakdown
           </button>
         </div>
@@ -280,7 +291,7 @@
             </svg>
           </div>
           <div class="flex-1">
-            <h4 class="text-xl font-black text-gray-900 mb-2">Smart Insights</h4>
+            <h2 class="text-xl font-black text-gray-900 mb-2">Smart Insights</h2>
             <p class="text-gray-600 text-sm leading-relaxed mb-4">
               {{ smartInsights.message }}
             </p>

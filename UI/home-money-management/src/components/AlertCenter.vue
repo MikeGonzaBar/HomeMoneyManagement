@@ -1,12 +1,15 @@
 <template>
   <v-menu v-model="open" location="bottom end" :close-on-content-click="false" offset="8" max-width="420">
     <template v-slot:activator="{ props }">
-      <button v-bind="props" class="bb-icon-button relative" aria-label="Notifications" @click="refreshAlerts">
+      <button ref="notificationTrigger" v-bind="{ ...props, 'aria-owns': undefined }" class="bb-icon-button relative"
+        aria-label="Notifications" aria-haspopup="dialog" aria-controls="notification-panel"
+        :aria-expanded="open" @click="refreshAlerts">
         <v-icon icon="mdi-bell-outline" size="21"></v-icon>
         <span v-if="unreadCount" class="alert-badge">{{ unreadCount }}</span>
       </button>
     </template>
-    <v-card class="alert-menu" rounded="lg">
+    <v-card id="notification-panel" role="dialog" aria-label="Notifications" aria-modal="false"
+      class="alert-menu" rounded="lg" @keydown.esc.stop.prevent="closeNotifications">
       <div class="alert-menu-header">
         <div>
           <p class="alert-title">Alerts</p>
@@ -66,6 +69,10 @@ export default defineComponent({
     this.loadAlerts()
   },
   methods: {
+    closeNotifications() {
+      this.open = false
+      this.$nextTick(() => (this.$refs.notificationTrigger as HTMLButtonElement | undefined)?.focus())
+    },
     normalizeAlerts(payload: unknown): AlertItem[] {
       if (Array.isArray(payload)) return payload as AlertItem[]
       if (payload && typeof payload === 'object' && Array.isArray((payload as any).alerts)) {

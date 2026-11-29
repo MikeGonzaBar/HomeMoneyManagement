@@ -2,7 +2,7 @@
     <div class="bg-gray-50 text-gray-900 font-sans antialiased flex flex-col">
         <AppHeader :userData="userData" />
 
-        <main class="w-full flex-1 px-4 sm:px-6 lg:px-8 py-6">
+        <main id="main-content" tabindex="-1" class="w-full flex-1 px-4 sm:px-6 lg:px-8 py-6">
             <!-- Loading -->
             <div v-if="loading" class="text-center pa-12">
                 <v-progress-circular indeterminate color="primary" size="56"></v-progress-circular>

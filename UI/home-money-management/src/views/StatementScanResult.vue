@@ -1,7 +1,7 @@
 <template>
   <div class="bg-gray-50 text-gray-900 font-sans antialiased min-h-screen">
     <AppHeader :userData="userData" />
-    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <main id="main-content" tabindex="-1" class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
       <v-progress-circular v-if="loading" indeterminate color="primary" class="d-block mx-auto mt-12" />
       <v-alert v-else-if="error" type="error" variant="tonal">
         {{ error }}

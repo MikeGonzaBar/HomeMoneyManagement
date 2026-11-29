@@ -2,7 +2,7 @@
   <div class="bg-gray-50 min-h-screen">
     <AppHeader :userData="userData" />
 
-    <main class="w-full">
+    <main id="main-content" tabindex="-1" class="w-full">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
           <h1 class="text-3xl font-bold text-gray-900 mb-6">Help Center</h1>
@@ -15,7 +15,8 @@
                 <details class="border border-gray-200 rounded-lg p-4">
                   <summary class="font-medium text-gray-900 cursor-pointer">How do I create an account?</summary>
                   <p class="mt-3 text-gray-700 leading-relaxed">
-                    From the sign-in page, use Create account to register with a username and password. Your data is private and isolated per user.
+                    On the sign-in page, select Register. Fill in the registration form, then select Create Account.
+                    Your data is private and isolated per user.
                   </p>
                 </details>
                 <details class="border border-gray-200 rounded-lg p-4">

@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main class="w-full">
+    <main id="main-content" tabindex="-1" class="w-full">
       <div class="px-4 sm:px-6 py-6">
         <!-- Page Title and Toolbar -->
         <div class="flex flex-col gap-1 mb-6">
@@ -105,37 +105,38 @@
             <article v-for="t in paginatedTransactions" :key="t.id" class="mobile-transaction-card">
               <div class="mobile-transaction-row">
                 <div class="mobile-transaction-main">
-                  <h4 class="mobile-transaction-title">{{ t.title }}</h4>
+                  <h2 class="mobile-transaction-title">{{ t.title }}</h2>
                   <p class="mobile-transaction-date">{{ formatDate(t.date) }}</p>
                 </div>
                 <div class="mobile-transaction-amount"
                   :class="t.transaction_type === 'Income' ? 'text-income' : t.transaction_type === 'Expense' ? 'text-expense' : 'text-gray-700'"
                   :aria-label="`Amount ${signedAmount(t)}`">
-                  {{ signedAmount(t) }}
+                  {{ tableAmount(t) }}
                 </div>
               </div>
               <button type="button" class="mobile-transaction-disclosure"
                 @click="expandedId = expandedId === t.id ? null : t.id"
                 :aria-expanded="expandedId === t.id"
+                :aria-controls="`transaction-details-${t.id}`"
                 :aria-label="expandedId === t.id
-                  ? `Hide details for ${t.title}`
-                  : `Show details for ${t.title}`">
+                  ? `Hide details for ${transactionIdentityLabel(t)}`
+                  : `Show details for ${transactionIdentityLabel(t)}`">
                 {{ expandedId === t.id ? 'Hide details' : 'Show details' }}
               </button>
-              <div v-if="expandedId === t.id" class="mobile-transaction-details">
+              <div v-show="expandedId === t.id" :id="`transaction-details-${t.id}`" class="mobile-transaction-details">
                 <p class="mobile-transaction-meta">
                   <span>{{ t.category }}</span> · <span>{{ getAccountName(t) }}</span>
                 </p>
                 <div class="mobile-transaction-actions">
                   <button type="button" class="bb-row-action" @click="openEdit(t)"
-                    :aria-label="`Edit ${t.title}`" title="Edit">
+                    :aria-label="transactionActionLabel(t, 'Edit')" :title="transactionActionLabel(t, 'Edit')">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                     </svg>
                   </button>
                   <button type="button" class="bb-row-action bb-row-action-danger" @click="openDelete(t)"
-                    :aria-label="`Delete ${t.title}`" title="Delete">
+                    :aria-label="transactionActionLabel(t, 'Delete')" :title="transactionActionLabel(t, 'Delete')">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -188,11 +189,12 @@
                   <td class="px-6 py-5 text-sm text-gray-500 italic">{{ getAccountName(t) }}</td>
                   <td class="px-6 py-5 text-right font-bold"
                     :class="t.transaction_type === 'Income' ? 'text-income' : t.transaction_type === 'Expense' ? 'text-expense' : 'text-gray-700'">
-                    {{ t.transaction_type === 'Income' ? '+' : t.transaction_type === 'Expense' ? '-' : '' }}${{ Math.abs(t.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
+                    {{ signedAmount(t) }}
                   </td>
                   <td class="px-6 py-5 text-right whitespace-nowrap">
-                    <button type="button" class="bb-row-action" @click="openEdit(t)" aria-label="Edit transaction"
-                      title="Edit">
+                    <button type="button" class="bb-row-action" @click="openEdit(t)"
+                      :aria-label="transactionActionLabel(t, 'Edit')"
+                      :title="transactionActionLabel(t, 'Edit')">
                       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
@@ -200,7 +202,8 @@
                       </svg>
                     </button>
                     <button type="button" class="bb-row-action bb-row-action-danger" @click="openDelete(t)"
-                      aria-label="Delete transaction" title="Delete">
+                      :aria-label="transactionActionLabel(t, 'Delete')"
+                      :title="transactionActionLabel(t, 'Delete')">
                       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">

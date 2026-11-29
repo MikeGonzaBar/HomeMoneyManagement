@@ -20,7 +20,7 @@
         <!-- Desktop Navigation: a centered pill group that scrolls when the
              pills are too wide for the viewport instead of stretching
              edge-to-edge. -->
-        <nav aria-label="Primary" class="bb-app-nav hidden lg:flex lg:flex-1 lg:min-w-0 lg:overflow-x-auto items-center justify-center gap-1 whitespace-nowrap rounded-full border border-gray-100 bg-gray-50 p-1 shadow-sm">
+        <nav aria-label="Primary" class="bb-app-nav hidden xl:flex xl:flex-1 xl:min-w-0 xl:overflow-x-auto items-center justify-center gap-1 whitespace-nowrap rounded-full border border-gray-100 bg-gray-50 p-1 shadow-sm">
           <router-link v-for="item in navItems" :key="item.to" :to="item.to"
             :class="isActive(item.to) ? navActiveClass : navInactiveClass">
             {{ item.label }}
@@ -29,7 +29,7 @@
 
         <!-- User Profile -->
         <div class="bb-phone-actions flex items-center justify-end gap-3 min-w-0 shrink-0">
-          <details class="bb-phone-nav">
+          <details class="bb-phone-nav block xl:hidden">
             <summary class="bb-phone-nav-button" aria-label="Open navigation">
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16"></path>

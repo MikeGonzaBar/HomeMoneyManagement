@@ -1,6 +1,7 @@
 <template>
     <div class="bg-gray-50">
         <AppHeader :userData="userData" />
+        <main id="main-content" tabindex="-1">
         <v-container fluid class="profile-container">
             <!-- Header -->
             <v-row class="mb-6">
@@ -38,31 +39,32 @@
             <!-- Sidebar -->
             <v-col cols="12" md="3">
                 <v-card class="glass-card shadow-medium" rounded="xl">
-                    <v-list class="pa-2">
-                        <v-list-item v-for="item in sidebarItems" :key="item.title"
+                    <nav class="pa-2" aria-label="Profile sections">
+                        <button v-for="item in sidebarItems" :key="item.title" type="button"
                             :class="{ 'active-sidebar-item': activeSection === item.value }"
-                            @click="activeSection = item.value" class="sidebar-item">
-                            <template v-slot:prepend>
-                                <v-icon :color="activeSection === item.value ? 'primary' : 'grey'">
-                                    {{ item.icon }}
-                                </v-icon>
-                            </template>
-                            <v-list-item-title>{{ item.title }}</v-list-item-title>
-                        </v-list-item>
-                    </v-list>
+                            :aria-current="activeSection === item.value ? 'page' : undefined"
+                            :aria-controls="`profile-panel-${item.value}`"
+                            class="sidebar-item d-flex align-center w-100 pa-3 text-left"
+                            @click="activeSection = item.value">
+                            <v-icon class="me-3" :color="activeSection === item.value ? 'primary' : 'grey'"
+                                aria-hidden="true">{{ item.icon }}</v-icon>
+                            <span>{{ item.title }}</span>
+                        </button>
+                    </nav>
                 </v-card>
             </v-col>
 
             <!-- Content Area -->
             <v-col cols="12" md="9">
                 <!-- Personal Info Section -->
-                <v-card v-if="activeSection === 'personal'" class="glass-card shadow-medium" rounded="xl">
+                <v-card v-if="activeSection === 'personal'" id="profile-panel-personal" role="region"
+                    aria-labelledby="profile-section-personal" class="glass-card shadow-medium" rounded="xl">
                     <v-card-title class="pa-6 pb-2">
                         <div class="d-flex align-center">
                             <v-avatar size="32" class="me-3" color="primary">
                                 <v-icon color="white">mdi-account-edit</v-icon>
                             </v-avatar>
-                            <h5 class="font-weight-bold">Personal Information</h5>
+                            <h2 id="profile-section-personal" class="text-h6 font-weight-bold mb-0">Personal Information</h2>
                         </div>
                     </v-card-title>
                     <v-card-text class="pa-6 pt-2">
@@ -93,7 +95,7 @@
 
                         <v-divider class="my-6"></v-divider>
 
-                        <h6 class="font-weight-bold mb-4">Appearance</h6>
+                        <h3 class="text-subtitle-1 font-weight-bold mb-4">Appearance</h3>
                         <div class="d-flex flex-wrap align-center gap-3 mb-6">
                             <v-select v-model="themePreference" :items="themeOptions" label="Theme"
                                 variant="outlined" rounded="lg" hide-details class="theme-select"></v-select>
@@ -106,7 +108,7 @@
                         <v-divider class="my-6"></v-divider>
 
                         <!-- Change Password Section -->
-                        <h6 class="font-weight-bold mb-4">Change Password</h6>
+                        <h3 class="text-subtitle-1 font-weight-bold mb-4">Change Password</h3>
                         <v-form ref="passwordForm" v-model="passwordFormValid">
                             <!-- Current Password -->
                             <v-text-field v-model="passwordData.currentPassword" label="Current Password"
@@ -138,24 +140,25 @@
                 </v-card>
 
                 <!-- Dashboard Preferences Section -->
-                <v-card v-if="activeSection === 'dashboard'" class="glass-card shadow-medium" rounded="xl">
+                <v-card v-if="activeSection === 'dashboard'" id="profile-panel-dashboard" role="region"
+                    aria-labelledby="profile-section-dashboard" class="glass-card shadow-medium" rounded="xl">
                     <v-card-title class="pa-6 pb-2">
                         <div class="d-flex align-center">
                             <v-avatar size="32" class="me-3" color="primary">
                                 <v-icon color="white">mdi-dashboard</v-icon>
                             </v-avatar>
-                            <h5 class="font-weight-bold">Dashboard Preferences</h5>
+                            <h2 id="profile-section-dashboard" class="text-h6 font-weight-bold mb-0">Dashboard Preferences</h2>
                         </div>
                     </v-card-title>
                     <v-card-text class="pa-6 pt-2">
-                        <h6 class="font-weight-bold mb-4">Dashboard cards</h6>
+                        <h3 class="text-subtitle-1 font-weight-bold mb-4">Dashboard cards</h3>
                         <div class="d-flex flex-wrap align-center gap-3 mb-6">
                             <div class="d-flex align-center gap-2">
-                                <v-checkbox v-model="hideBudgetSnapshot" label="Hide Budget Snapshot"
+                                <v-checkbox v-model="showBudgetSnapshot" label="Show Budget Snapshot"
                                     class="mb-4"></v-checkbox>
                             </div>
                             <div class="d-flex align-center gap-2">
-                                <v-checkbox v-model="hideDueSoon" label="Hide Due Soon" class="mb-4"></v-checkbox>
+                                <v-checkbox v-model="showDueSoon" label="Show Due Soon" class="mb-4"></v-checkbox>
                             </div>
                         </div>
                         <p class="text-grey-darken-1 text-caption mb-6">
@@ -175,6 +178,7 @@
         </v-row>
 
         </v-container>
+        </main>
     </div>
 </template>
 
@@ -228,8 +232,8 @@ export default {
             ],
 
             // Dashboard Preferences
-            hideBudgetSnapshot: false,
-            hideDueSoon: false,
+            showBudgetSnapshot: true,
+            showDueSoon: true,
             savingDashboardPrefs: false,
 
             // Password Change
@@ -279,8 +283,8 @@ export default {
                     theme_preference: session.user.theme_preference
                 };
                 (this as any).themePreference = session.user.theme_preference || 'system';
-                (this as any).hideBudgetSnapshot = session.user.hide_budget_snapshot ?? false;
-                (this as any).hideDueSoon = session.user.hide_due_soon ?? false;
+                (this as any).showBudgetSnapshot = !(session.user.hide_budget_snapshot ?? false);
+                (this as any).showDueSoon = !(session.user.hide_due_soon ?? false);
             }
         },
 
@@ -378,8 +382,8 @@ export default {
             try {
                 const response = await axios.put('/user/preferences/', {
                     theme_preference: (this as any).themePreference,
-                    hide_budget_snapshot: (this as any).hideBudgetSnapshot,
-                    hide_due_soon: (this as any).hideDueSoon,
+                    hide_budget_snapshot: !(this as any).showBudgetSnapshot,
+                    hide_due_soon: !(this as any).showDueSoon,
                 });
                 if (response.data.message) {
                     alert('Dashboard preferences updated successfully!');
@@ -435,7 +439,14 @@ export default {
 
 .sidebar-item {
     border-radius: 12px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
     margin: 4px 0;
+    min-height: 44px;
+    text-align: left;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 

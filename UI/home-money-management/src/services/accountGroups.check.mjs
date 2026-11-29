@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
   ACCOUNT_GROUPS,
+  accountTypeLabel,
   availableCash,
   cardDebt,
   creditUtilization,
@@ -40,6 +41,10 @@ assert.deepEqual(
 // Type normalisation handles the "… Account" / "… Card" suffixes the API stores.
 assert.equal(normalizeType('Savings Account'), 'Savings');
 assert.equal(normalizeType('Credit Card'), 'Credit');
+assert.equal(accountTypeLabel('Débito'), 'Debit');
+assert.equal(accountTypeLabel('Efectivo Account'), 'Cash');
+assert.equal(accountTypeLabel('Crédito'), 'Credit Card');
+assert.equal(accountTypeLabel('Credit Card'), 'Credit Card');
 
 // Every documented type lands in one of the page groups.
 assert.equal(groupKeyFor('Débito'), 'cash');
