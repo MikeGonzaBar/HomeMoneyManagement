@@ -157,10 +157,6 @@
     padding-top: 0;
 }
 
-:deep(.projection-control-select .v-field__prepend-inner) {
-    padding-top: 10px;
-}
-
 .projection-refresh-button :deep(.v-btn__content) {
     align-items: center;
     gap: 6px;

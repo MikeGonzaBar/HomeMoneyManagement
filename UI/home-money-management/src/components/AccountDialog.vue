@@ -28,7 +28,8 @@
                     <v-row dense>
                         <v-col cols="12">
                             <v-select v-model="form.account_type" :items="accountTypeOptions" label="Account type"
-                                variant="outlined" rounded="lg" prepend-inner-icon="mdi-credit-card" required
+                                variant="outlined" rounded="lg"
+                                :prepend-inner-icon="getAccountTypeIcon(form.account_type)" required
                                 :error-messages="fieldError('account_type')"
                                 @update:model-value="touched.account_type = true" />
                         </v-col>
@@ -98,11 +99,12 @@
                     {{ missingSummary }}
                 </span>
                 <v-spacer></v-spacer>
-                <v-btn variant="outlined" rounded="lg" class="me-2" :disabled="saving" @click="cancel">
+                <v-btn variant="outlined" rounded="lg" :disabled="saving" @click="cancel">
                     Cancel
                 </v-btn>
-                <v-btn color="primary" rounded="lg" :disabled="!isValid" :loading="saving" @click="save">
-                    {{ isEdit ? 'Update Account' : 'Create Account' }}
+                <v-btn color="primary" rounded="lg" class="px-4" :disabled="!isValid" :loading="saving"
+                    @click="save">
+                    {{ isEdit ? 'Update Account' : 'Create' }}
                 </v-btn>
             </v-card-actions>
         </v-card>
@@ -111,7 +113,7 @@
 
 <script lang="ts">
 import axios from '@/services/api';
-import { ACCOUNT_TYPES } from '@/constants/taxonomy';
+import { ACCOUNT_TYPES, accountTypeIcon } from '@/constants/taxonomy';
 import { toMoneyNumber } from '@/services/money';
 import {
     accountPayload,
@@ -212,7 +214,11 @@ export default {
         },
         accountTypeOptions() {
             // Shared canonical list; see @/constants/taxonomy.
-            return ACCOUNT_TYPES;
+            return ACCOUNT_TYPES.map(({ title, value }) => ({
+                title,
+                value,
+                props: { prependIcon: accountTypeIcon(value) },
+            }));
         },
     },
     created() {
@@ -225,6 +231,9 @@ export default {
         (this as any).__stopModalA11y?.();
     },
     methods: {
+        getAccountTypeIcon(accountType: string): string {
+            return accountTypeIcon(accountType);
+        },
         /** `preset.bank` pre-fills the institution for a subaccount of that bank. */
         openCreate(preset?: { bank?: string }) {
             this.resetForm();

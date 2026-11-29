@@ -12,7 +12,7 @@
           <p class="alert-title">Alerts</p>
           <p class="alert-subtitle">{{ alerts.length }} active item{{ alerts.length === 1 ? '' : 's' }}</p>
         </div>
-        <v-btn size="small" variant="text" :loading="loading" @click="refreshAlerts">Refresh</v-btn>
+        <v-btn size="small" variant="text" :loading="loading" aria-label="Refresh notifications" title="Refresh notifications" @click="refreshAlerts">Refresh</v-btn>
       </div>
       <v-divider></v-divider>
       <div v-if="alerts.length" class="alert-list">

@@ -151,10 +151,10 @@ def _savings_rate(income: float, expense: float) -> float:
     return round((net / income) * 100, 1)
 
 
-def _pct_change(old_val: float, new_val: float) -> float:
-    """Return percentage change. Returns 0 if old_val is 0."""
+def _pct_change(old_val: float, new_val: float) -> float | None:
+    """Return percentage change, or None when no previous baseline exists."""
     if old_val == 0:
-        return 0.0 if new_val == 0 else 100.0
+        return None
     return round(((new_val - old_val) / old_val) * 100, 1)
 
 
@@ -203,7 +203,7 @@ class ReportsAnalytics(APIView):
         # % changes
         income_pct = _pct_change(prev_income, curr_income)
         expense_pct = _pct_change(prev_expense, curr_expense)
-        net_pct = _pct_change(prev_net, curr_net) if prev_net != 0 else 0
+        net_pct = _pct_change(prev_net, curr_net)
         savings_rate_pct = curr_savings_rate - prev_savings_rate  # diff in pp
 
         # Monthly income/expenses for last 6 months (bar chart)
@@ -244,34 +244,11 @@ class ReportsAnalytics(APIView):
             for cat, amt in sorted(cat_totals.items(), key=lambda x: -x[1])
         ][:10]
 
-        insights = generate_smart_insights_with_ai(
-            start_date=start.isoformat(),
-            end_date=end.isoformat(),
-            prev_start_date=prev_start.isoformat(),
-            prev_end_date=prev_end.isoformat(),
-            current_period={
-                "total_income": curr_income,
-                "total_expenses": curr_expense,
-                "net_savings": curr_net,
-                "savings_rate": curr_savings_rate,
-            },
-            previous_period={
-                "total_income": prev_income,
-                "total_expenses": prev_expense,
-                "net_savings": prev_net,
-                "savings_rate": prev_savings_rate,
-            },
-            top_categories=top_categories,
-            net_worth=net_worth,
-            net_worth_change=net_worth_change,
+        insights = _generate_smart_insights(
+            curr_income, curr_expense, curr_net, curr_savings_rate,
+            prev_income, prev_expense, prev_net, prev_savings_rate,
+            dict(cat_totals), dict(prev_cat),
         )
-
-        if insights is None:
-            insights = _generate_smart_insights(
-                curr_income, curr_expense, curr_net, curr_savings_rate,
-                prev_income, prev_expense, prev_net, prev_savings_rate,
-                dict(cat_totals), dict(prev_cat),
-            )
 
         response = {
             "start_date": start.isoformat(),
@@ -315,10 +292,10 @@ def _generate_smart_insights(
     # Savings rate change
     sr_diff = curr_savings_rate - prev_savings_rate
     if sr_diff > 0:
-        parts.append(f"Your savings rate increased by {abs(sr_diff):.1f}% compared to last period.")
+        parts.append(f"Your savings rate increased by {abs(sr_diff):.1f} percentage points compared to last period.")
         tags.append("#SavingMaster")
     elif sr_diff < 0:
-        parts.append(f"Your savings rate decreased by {abs(sr_diff):.1f}% compared to last period.")
+        parts.append(f"Your savings rate decreased by {abs(sr_diff):.1f} percentage points compared to last period.")
 
     # Category spending comparison - find biggest improvement
     best_cat = None

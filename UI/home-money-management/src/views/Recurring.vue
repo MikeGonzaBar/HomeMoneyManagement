@@ -8,7 +8,7 @@
           <h1 class="text-gray-900 text-3xl font-bold tracking-tight">Recurring Transactions</h1>
           <p class="text-gray-500">Confirm due bills, income, transfers, and subscriptions before they affect balances.</p>
         </div>
-        <v-btn color="primary" @click="dialog = true">New Rule</v-btn>
+        <button type="button" class="bb-button bb-button-primary" @click="openNew">New Rule</button>
       </div>
 
       <section class="due-panel">
@@ -57,8 +57,8 @@
               <td class="px-5 py-4">{{ scheduleLabel(rule.frequency, rule.interval, rule.end_date) }}</td>
               <td class="px-5 py-4">{{ rule.next_due_date }}</td>
               <td class="px-5 py-4 text-right">
-                <v-btn icon="mdi-pencil" size="small" variant="text" @click="editRule(rule)"></v-btn>
-                <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="deleteRule(rule)"></v-btn>
+                <v-btn icon="mdi-pencil" size="small" variant="text" :aria-label="`Edit ${rule.title}`" title="Edit" @click="editRule(rule)"></v-btn>
+                <v-btn icon="mdi-delete" size="small" variant="text" color="error" :aria-label="`Delete ${rule.title}`" title="Delete" @click="deleteRule(rule)"></v-btn>
               </td>
             </tr>
             <tr v-if="rules.length === 0">
@@ -139,8 +139,22 @@
         </v-card-text>
         <v-card-actions class="pa-5 pt-0">
           <v-spacer></v-spacer>
-          <v-btn variant="outlined" @click="closeDialog">Cancel</v-btn>
-          <v-btn color="primary" :disabled="!isFormValid" @click="saveRule">Save</v-btn>
+          <v-btn variant="outlined" size="large" rounded="lg" @click="closeDialog">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" size="large" rounded="lg" :disabled="!isFormValid"
+            @click="saveRule">{{ editingId ? 'Save changes' : 'Save' }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+    <v-dialog v-model="discardConfirm" max-width="500" persistent aria-labelledby="discard-recurring-title">
+      <v-card rounded="xl">
+        <v-card-title class="pa-5 pb-2">
+          <h3 id="discard-recurring-title" class="text-h5 font-weight-bold">Discard draft?</h3>
+        </v-card-title>
+        <v-card-text>Discard your unsaved recurring rule?</v-card-text>
+        <v-card-actions class="pa-5 pt-0">
+          <v-spacer></v-spacer>
+          <v-btn variant="outlined" @click="keepEditing">Keep editing</v-btn>
+          <v-btn color="error" @click="discardDraft">Discard draft</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -152,7 +166,7 @@ import { defineComponent } from 'vue'
 import axios from '@/services/api'
 import { getStoredSession } from '@/services/session'
 import { todayLocalISO } from '@/services/calendarDate'
-import { isRecurrenceRangeValid, scheduleLabel } from '@/services/recurringSchedule'
+import { isRecurrenceRangeValid, scheduleLabel, schedulePreview } from '@/services/recurringSchedule'
 import AppHeader from '@/components/AppHeader.vue'
 import DateField from '@/components/DateField.vue'
 import { watchModalA11y } from '@/composables/useModalA11y'
@@ -218,6 +232,8 @@ export default defineComponent({
       editingId: null as number | null,
       saveError: '',
       form: blankForm(),
+      initialForm: null as ReturnType<typeof blankForm> | null,
+      discardConfirm: false,
       transactionTypes: [...RECURRING_TRANSACTION_TYPES],
       frequencies: ['daily', 'weekly', 'monthly', 'yearly'],
       categories: [...RECURRING_CATEGORIES],
@@ -235,7 +251,12 @@ export default defineComponent({
       return isRecurrenceRangeValid(this.form.start_date, this.form.end_date)
     },
     schedulePreview(): string {
-      return scheduleLabel(this.form.frequency, Number(this.form.interval) || 1, this.form.end_date)
+      return schedulePreview(
+        this.form.start_date,
+        this.form.frequency,
+        Number(this.form.interval) || 1,
+        this.form.end_date,
+      )
     },
     isFormValid(): boolean {
       const base = !!this.form.title && !!this.form.category && Number(this.form.total) > 0 && !!this.form.start_date
@@ -248,9 +269,14 @@ export default defineComponent({
   },
   created() {
     (this as any).__stopModalA11y = watchModalA11y('recurring-dialog', () => Boolean((this as any).dialog));
+    (this as any).__recurringKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && (this as any).dialog) (this as any).closeDialog();
+    };
+    document.addEventListener('keydown', (this as any).__recurringKeydown);
   },
   beforeUnmount() {
     (this as any).__stopModalA11y?.();
+    document.removeEventListener('keydown', (this as any).__recurringKeydown);
   },
   mounted() {
     const session = getStoredSession()
@@ -265,6 +291,14 @@ export default defineComponent({
   },
   methods: {
     scheduleLabel,
+    openNew() {
+      this.editingId = null
+      this.form = blankForm()
+      this.initialForm = { ...this.form }
+      this.saveError = ''
+      this.discardConfirm = false
+      this.dialog = true
+    },
     async loadAccounts() {
       const username = this.userData.user.username
       const response = await axios.get(`/accounts/details/${username}/0`)
@@ -299,14 +333,37 @@ export default defineComponent({
         end_date: rule.end_date || '',
         active: rule.active,
       }
+      this.initialForm = { ...this.form }
       this.saveError = ''
       this.dialog = true
     },
     closeDialog() {
+      if (this.discardConfirm) return
+      if (this.initialForm) {
+        const dirty = JSON.stringify(this.form) !== JSON.stringify(this.initialForm)
+        if (dirty) {
+          this.discardConfirm = true
+          return
+        }
+      }
+      this.closeNow()
+    },
+    keepEditing() {
+      this.discardConfirm = false
+      this.$nextTick(() => {
+        document.querySelector<HTMLInputElement>('#recurring-dialog-title')?.closest('.v-dialog')?.querySelector<HTMLInputElement>('input')?.focus()
+      })
+    },
+    discardDraft() {
+      this.discardConfirm = false
+      this.closeNow()
+    },
+    closeNow() {
       this.dialog = false
       this.editingId = null
       this.saveError = ''
       this.form = blankForm()
+      this.initialForm = null
     },
     rulePayload() {
       const payload: any = {
@@ -335,7 +392,7 @@ export default defineComponent({
         this.saveError = error?.response?.data?.error || 'Could not save that recurring rule.'
         return
       }
-      this.closeDialog()
+      this.closeNow()
       this.loadRules()
       this.loadDue()
     },

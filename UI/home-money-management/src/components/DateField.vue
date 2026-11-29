@@ -4,11 +4,13 @@
       <v-text-field v-bind="props" :model-value="formatCalendarDate(modelValue)" :label="label"
         :density="density" :variant="variant" :rounded="rounded" :hide-details="hideDetails"
         :error-messages="errorMessages" :clearable="clearable" readonly append-inner-icon="mdi-calendar"
+        class="date-field-input"
         @click:clear="$emit('update:modelValue', '')" @blur="$emit('blur')"></v-text-field>
     </template>
     <!-- The library picker speaks Date objects while the app stores calendar
          dates, so convert on the way in and out or the day can shift by one. -->
-    <v-date-picker :model-value="modelValue || null" color="primary"
+    <v-date-picker :model-value="modelValue || null" color="primary" hide-header
+      class="date-field-picker"
       @update:model-value="pick"></v-date-picker>
   </v-menu>
 </template>
@@ -52,3 +54,10 @@ export default defineComponent({
   },
 })
 </script>
+
+<style scoped>
+.date-field-input :deep(.v-field__append-inner),
+.date-field-input :deep(.v-field__append-inner .v-icon) {
+  cursor: pointer;
+}
+</style>

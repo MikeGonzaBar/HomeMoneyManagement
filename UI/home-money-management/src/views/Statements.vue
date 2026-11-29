@@ -15,9 +15,9 @@
           <v-btn color="primary" variant="outlined" rounded="lg" :loading="loadingFiles" @click="refreshFiles">
             <v-icon start>mdi-refresh</v-icon>Refresh
           </v-btn>
-          <v-btn color="primary" variant="flat" rounded="lg" @click="goToUpload">
+          <button type="button" class="bb-button bb-button-primary" @click="goToUpload">
             <v-icon start>mdi-upload</v-icon>Upload
-          </v-btn>
+          </button>
         </div>
       </div>
 
@@ -322,10 +322,10 @@ interface UserFile {
 const STATUS_OPTIONS = [
   { title: 'All statuses', value: 'all' },
   { title: 'Needs review', value: 'needs-review' },
-  { title: 'Imported', value: 'imported' },
+  { title: 'Import completed', value: 'imported' },
   { title: 'Processing', value: 'processing' },
   { title: 'Failed', value: 'failed' },
-  { title: 'Completed', value: 'completed' },
+  { title: 'Extraction complete', value: 'completed' },
 ];
 
 const DATE_OPTIONS = [
@@ -345,10 +345,10 @@ function statusKey(file: UserFile): string {
 function statusLabel(file: UserFile): string {
   switch (statusKey(file)) {
     case 'needs-review': return 'Needs review';
-    case 'imported': return 'Imported';
+    case 'imported': return 'Import completed';
     case 'processing': return file.next_retry_at ? 'Retry scheduled' : (file.processing_status === 'pending' ? 'Queued' : 'Processing');
     case 'failed': return 'Failed';
-    default: return 'Completed';
+    default: return 'Extraction complete';
   }
 }
 

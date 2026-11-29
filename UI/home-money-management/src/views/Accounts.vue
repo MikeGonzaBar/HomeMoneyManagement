@@ -24,9 +24,9 @@
               <v-icon size="18">mdi-view-grid-outline</v-icon>
             </button>
           </div>
-          <v-btn color="primary" variant="flat" rounded="lg" @click="openAddAccount">
+          <button type="button" class="bb-button bb-button-primary accounts-primary-action" @click="openAddAccount">
             <v-icon start>mdi-plus</v-icon>Add account
-          </v-btn>
+          </button>
           <v-btn color="primary" variant="outlined" rounded="lg" :loading="loading" @click="loadAccounts">
             <v-icon start>mdi-refresh</v-icon>Refresh
           </v-btn>
@@ -428,6 +428,13 @@ export default {
   height: 32px;
   justify-content: center;
   width: 32px;
+}
+
+@media (max-width: 640px) {
+  .accounts-view-button {
+    height: 44px;
+    width: 44px;
+  }
 }
 
 .accounts-view-button.is-active {

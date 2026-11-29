@@ -158,6 +158,7 @@
 
 <script lang="ts">
 import axios from '@/services/api';
+import { accountTypeIcon } from '@/constants/taxonomy';
 import { GROUP_ICONS, groupAccounts, groupByInstitution } from '@/services/accountGroups';
 import BankLogo from '@/components/BankLogo.vue';
 import AccountDialog from '@/components/AccountDialog.vue';
@@ -304,33 +305,7 @@ export default {
         },
 
         getAccountTypeIcon(this: ComponentInstance, accountType: string): string {
-            // Normalize account type for comparison (handle "Savings Account" -> "Savings")
-            const normalizedType = accountType.replace(/\s+Account$/i, '').trim();
-
-            switch (normalizedType) {
-                case 'Débito':
-                case 'Checking':
-                case 'Savings':
-                    return 'mdi-wallet-outline';
-                case 'Crédito':
-                case 'Credit Card':
-                case 'Credit':
-                    return 'mdi-credit-card-outline';
-                case 'Efectivo':
-                case 'Cash':
-                    return 'mdi-cash-multiple';
-                case 'Investment':
-                    return 'mdi-chart-line';
-                case 'Retirement':
-                    return 'mdi-piggy-bank-outline';
-                case 'Loan':
-                case 'Mortgage':
-                    return 'mdi-bank-transfer';
-                case 'Business':
-                    return 'mdi-briefcase';
-                default:
-                    return 'mdi-bank';
-            }
+            return accountTypeIcon(accountType);
         },
 
         getAccountTypeChip(this: ComponentInstance, accountType: string): { text: string; color: string; icon: string } | null {

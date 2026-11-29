@@ -15,7 +15,7 @@
                 <details class="border border-gray-200 rounded-lg p-4">
                   <summary class="font-medium text-gray-900 cursor-pointer">How do I create an account?</summary>
                   <p class="mt-3 text-gray-700 leading-relaxed">
-                    From the home page, use the Register tab to create a new account with a username and password. Your data is private and isolated per user.
+                    From the sign-in page, use Create account to register with a username and password. Your data is private and isolated per user.
                   </p>
                 </details>
                 <details class="border border-gray-200 rounded-lg p-4">
@@ -113,20 +113,17 @@
       </div>
     </main>
 
-    <AppFooter />
   </div>
 </template>
 
 <script lang="ts">
 import AppHeader from '@/components/AppHeader.vue'
-import AppFooter from '@/components/AppFooter.vue'
 import { getStoredSession } from '@/services/session'
 
 export default {
   name: 'HelpCenter',
   components: {
-    AppHeader,
-    AppFooter
+    AppHeader
   },
   data() {
     const session = getStoredSession()

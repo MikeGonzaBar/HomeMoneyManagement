@@ -1233,9 +1233,9 @@ export default {
             }
         },
 
-        accountOptionRawValue(item: { raw?: unknown }): string {
-            const raw = item.raw as { value?: string } | undefined;
-            return raw?.value ?? '';
+        accountOptionRawValue(item: unknown): string {
+            const raw = (item as { raw?: unknown })?.raw as { value?: string } | undefined;
+            return raw?.value?.trim() ?? '';
         },
 
         formatDate(dateString: string): string {

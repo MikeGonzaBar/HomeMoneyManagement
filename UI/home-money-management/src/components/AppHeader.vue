@@ -5,7 +5,14 @@
         <!-- Logo and Brand -->
         <div class="bb-phone-brand flex items-center gap-3 min-w-0 shrink-0">
           <router-link to="/" class="flex items-center gap-3 shrink-0">
-            <img src="@/assets/logo-192.png" alt="Budget Buddy" class="w-10 h-10 rounded-lg object-contain" />
+            <img
+              src="@/assets/logo-192.png"
+              alt="Budget Buddy"
+              width="40"
+              height="40"
+              decoding="async"
+              class="w-10 h-10 rounded-lg object-contain"
+            />
             <span class="bb-phone-brand-text text-xl font-bold text-gray-900 tracking-tight whitespace-nowrap">Budget Buddy</span>
           </router-link>
         </div>

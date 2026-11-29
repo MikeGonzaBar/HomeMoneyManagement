@@ -606,7 +606,7 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
 }
 
 .v-application .v-btn:not(.v-btn--icon) {
-  min-height: 2.5rem;
+  min-height: 44px;
   padding-inline: 1rem;
 }
 
@@ -648,6 +648,27 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   color: #fca5a5 !important;
 }
 
+.v-application .v-btn--variant-flat.v-btn--color-primary {
+  background: #2e7d32 !important;
+  color: #ffffff !important;
+  min-height: 44px;
+}
+
+.app-dark .v-application .v-btn--variant-flat.v-btn--color-primary {
+  background: #2e7d32 !important;
+  color: #ffffff !important;
+}
+
+.v-application .v-btn--variant-flat.v-btn--color-primary:disabled {
+  background: #d1d5db !important;
+  color: #6b7280 !important;
+}
+
+.app-dark .v-application .v-btn--variant-flat.v-btn--color-primary:disabled {
+  background: #374151 !important;
+  color: #94a3b8 !important;
+}
+
 .v-application .v-btn--variant-text {
   color: #374151;
 }
@@ -667,39 +688,76 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   color: #86efac !important;
 }
 
-.v-application .v-field {
+.v-application .v-field,
+.v-overlay-container .v-dialog .v-field {
   background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 0.75rem !important;
   transform: none !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.v-application .v-field:hover {
+.v-application .v-field:hover,
+.v-overlay-container .v-dialog .v-field:hover {
+  border-color: #d1d5db;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
   transform: none !important;
 }
 
-.v-application .v-field--focused {
+.v-application .v-field--focused,
+.v-overlay-container .v-dialog .v-field--focused {
+  border-color: #4CAF50;
   box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12) !important;
   transform: none !important;
 }
 
-.v-application .v-field__outline {
-  color: #e5e7eb !important;
+.v-application .v-field__outline,
+.v-overlay-container .v-dialog .v-field__outline {
+  display: none;
 }
 
 .v-application .v-field--focused .v-field__outline {
-  color: #4CAF50 !important;
+  display: none;
 }
 
 .v-application .v-field--error .v-field__outline {
-  color: #ef4444 !important;
+  display: none;
+}
+
+.v-application .v-field--error,
+.v-overlay-container .v-dialog .v-field--error {
+  border-color: #ef4444;
+}
+
+.v-application .v-select .v-field-label,
+.v-application .v-select .v-field-label--floating,
+.v-application .v-select .v-field__outline__notch {
+  display: none !important;
+}
+
+.v-application .v-select input[role="combobox"] {
+  left: 0;
+  opacity: 0 !important;
+  pointer-events: none;
+  position: absolute;
+  width: 1px !important;
 }
 
 .v-application .v-field__input {
   color: #111827;
   font-size: 0.875rem;
   font-weight: 600;
+  padding-inline: 12px;
+}
+
+.v-application .v-select .v-field__input {
+  height: 100%;
+}
+
+.v-application .v-field__prepend-inner,
+.v-application .v-field__append-inner,
+.v-application .v-field__clearable {
+  padding-inline: 8px;
 }
 
 .v-application .v-label.v-field-label {
@@ -724,6 +782,189 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   border: 1px solid #f3f4f6;
   border-radius: 0.875rem !important;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
+}
+
+.v-overlay-container .v-select__content .v-list,
+.v-overlay-container .v-combobox__content .v-list {
+  padding: 4px;
+}
+
+.v-overlay-container .v-select__content .v-list-item,
+.v-overlay-container .v-combobox__content .v-list-item {
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+
+.v-overlay-container .reports-date-range-card {
+  padding: 16px;
+}
+
+.v-overlay-container .reports-date-range-card .v-field {
+  min-height: 48px;
+}
+
+.v-overlay-container .reports-date-range-card .v-field__input {
+  min-height: 48px;
+  padding-inline: 12px;
+}
+
+.v-overlay-container .reports-date-range-card .v-field__append-inner {
+  padding-inline: 8px;
+}
+
+.v-overlay-container .reports-date-range-card .v-btn {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+
+.v-overlay-container .date-field-picker {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-controls {
+  --v-date-picker-controls-height: 48px;
+  padding-inline: 12px;
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-controls .v-btn {
+  box-shadow: none !important;
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-month {
+  padding: 0 12px 8px;
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-month__day {
+  padding: 2px;
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-month__day-btn {
+  border-radius: 50%;
+  box-shadow: none !important;
+}
+
+.v-overlay-container .date-field-picker .v-date-picker-month__day--selected .v-date-picker-month__day-btn {
+  background-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.app-dark .v-overlay-container .date-field-picker {
+  border-color: #334155;
+}
+
+/* Dialog and form-field layout is shared so Account, Transaction, and
+   confirmation windows keep the same spacing and alignment. */
+.v-overlay-container .v-dialog .modern-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+}
+
+.v-overlay.transaction-entry-dialog {
+  align-items: flex-start !important;
+}
+
+.v-overlay.transaction-entry-dialog > .v-overlay__content {
+  margin: 16px auto;
+}
+
+.v-overlay-container .v-dialog .modern-dialog > .v-card-title {
+  flex: 0 0 auto;
+  min-height: 72px;
+  padding: 20px 24px 8px;
+}
+
+.v-overlay-container .v-dialog .modern-dialog > .v-card-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 24px 16px;
+}
+
+.v-overlay-container .v-dialog .modern-dialog > .v-card-actions {
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-height: 72px;
+  padding: 12px 24px 20px;
+}
+
+.v-overlay-container .v-dialog .modern-dialog > .v-card-actions .v-btn {
+  min-height: 44px;
+}
+
+.v-overlay-container .v-dialog .v-field {
+  min-height: 48px;
+}
+
+.v-overlay-container .v-dialog .v-field__input {
+  align-items: center;
+  min-height: 48px;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+.v-overlay-container .v-dialog .v-field__prepend-inner,
+.v-overlay-container .v-dialog .v-field__append-inner,
+.v-overlay-container .v-dialog .v-field__clearable {
+  align-items: center;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+.v-overlay-container .v-dialog .v-select .v-label.v-field-label--floating,
+.v-overlay-container .v-dialog .v-select .v-field__outline__notch {
+  display: none !important;
+}
+
+.v-overlay-container .v-dialog .v-select:has(.v-select__selection-text:empty) .v-label.v-field-label:not(.v-field-label--floating) {
+  visibility: visible;
+}
+
+.v-overlay-container .v-dialog .v-select:has(.v-select__selection-text:not(:empty)) .v-label.v-field-label {
+  display: none !important;
+}
+
+.v-overlay-container .v-dialog .v-select input[role="combobox"] {
+  left: 0;
+  opacity: 0 !important;
+  pointer-events: none;
+  position: absolute;
+  width: 1px !important;
+}
+
+.v-overlay-container .v-dialog .v-select__selection {
+  align-items: center;
+  display: flex;
+  min-height: 48px;
+}
+
+@media (max-width: 640px) {
+  .v-overlay-container .v-dialog .modern-dialog {
+    max-height: calc(100vh - 16px);
+  }
+
+  .v-overlay.transaction-entry-dialog > .v-overlay__content {
+    margin: 8px auto;
+  }
+
+  .v-overlay-container .v-dialog .modern-dialog > .v-card-title {
+    min-height: 64px;
+    padding: 16px 16px 8px;
+  }
+
+  .v-overlay-container .v-dialog .modern-dialog > .v-card-text {
+    padding: 8px 16px 12px;
+  }
+
+  .v-overlay-container .v-dialog .modern-dialog > .v-card-actions {
+    gap: 8px;
+    padding: 8px 16px 16px;
+  }
+
 }
 
 @media (max-width: 1023px) {
@@ -771,5 +1012,26 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
   .bb-phone-min-table-compact {
     min-width: 36rem;
   }
+}
+
+/* Skip link: hidden off-screen until keyboard focus, so keyboard users can
+   bypass the header navigation and jump straight to the main content. */
+.skip-link {
+  position: fixed;
+  left: 0.5rem;
+  top: -10000px;
+  z-index: 9999;
+  padding: 0.5rem 1rem;
+  background: #111827;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  transition: top 0.1s ease;
+}
+.skip-link:focus {
+  top: 0.5rem;
 }
 </style>

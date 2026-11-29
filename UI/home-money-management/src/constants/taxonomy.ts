@@ -118,3 +118,26 @@ export const ACCOUNT_TYPES: Array<{ title: string; value: string }> = [
   { title: 'Business', value: 'Business' },
   { title: 'Other', value: 'Other' },
 ];
+
+const ACCOUNT_TYPE_ICONS: Readonly<Record<string, string>> = {
+  Checking: 'mdi-wallet-outline',
+  Savings: 'mdi-wallet-outline',
+  'Credit Card': 'mdi-credit-card-outline',
+  Credit: 'mdi-credit-card-outline',
+  Crédito: 'mdi-credit-card-outline',
+  Debit: 'mdi-wallet-outline',
+  Débito: 'mdi-wallet-outline',
+  Cash: 'mdi-cash-multiple',
+  Efectivo: 'mdi-cash-multiple',
+  Investment: 'mdi-chart-line',
+  Retirement: 'mdi-piggy-bank-outline',
+  Loan: 'mdi-bank-transfer',
+  Mortgage: 'mdi-bank-transfer',
+  Business: 'mdi-briefcase',
+  Other: 'mdi-bank',
+};
+
+export function accountTypeIcon(accountType: string): string {
+  const normalizedType = accountType.replace(/\s+Account$/i, '').trim();
+  return ACCOUNT_TYPE_ICONS[normalizedType] ?? 'mdi-bank';
+}

@@ -150,6 +150,8 @@ def validate_payload(data: dict[str, object], existing: Budget | None = None) ->
     if scope_value == Budget.SCOPE_OVERALL:
         category = None
     limit = money(data.get("limit_amount", existing.limit_amount if existing else None), "limit_amount")
+    if limit <= 0:
+        raise ValueError("limit_amount must be greater than zero")
     return {
         "month": month,
         "scope": scope_value,

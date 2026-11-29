@@ -58,6 +58,19 @@ class BudgetTests(APITestCase):
         self.assertEqual(summary.status_code, 200)
         self.assertEqual(len(summary.data["warnings"]), 1)
 
+    def test_budget_rejects_zero_and_negative_limits(self) -> None:
+        for limit in ("0", "-1"):
+            response = self.client.post(
+                "/budgets/",
+                {
+                    "month": "2026-05",
+                    "scope": "overall",
+                    "limit_amount": limit,
+                },
+                format="json",
+            )
+            self.assertEqual(response.status_code, 400)
+
     def test_budget_spending_uses_one_grouped_query_for_all_categories(self) -> None:
         Transaction.objects.create(
             owner_user=self.user,

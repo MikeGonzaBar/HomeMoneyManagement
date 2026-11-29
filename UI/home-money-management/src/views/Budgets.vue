@@ -20,7 +20,7 @@
               @change="loadBudgets"
             />
           </label>
-          <v-btn color="primary" @click="dialog = true">New Budget</v-btn>
+          <button type="button" class="bb-button bb-button-primary" @click="dialog = true">New Budget</button>
         </div>
       </div>
 
@@ -65,8 +65,8 @@
                 <p class="text-xs text-gray-500 mt-1">{{ budget.percent_used }}% used</p>
               </td>
               <td class="px-5 py-4 text-right">
-                <v-btn icon="mdi-pencil" size="small" variant="text" @click="editBudget(budget)"></v-btn>
-                <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="deleteBudget(budget)"></v-btn>
+                <v-btn icon="mdi-pencil" size="small" variant="text" :aria-label="`Edit ${budget.scope === 'overall' ? 'overall budget' : budget.category + ' budget'}`" title="Edit" @click="editBudget(budget)"></v-btn>
+                <v-btn icon="mdi-delete" size="small" variant="text" color="error" :aria-label="`Delete ${budget.scope === 'overall' ? 'overall budget' : budget.category + ' budget'}`" title="Delete" @click="deleteBudget(budget)"></v-btn>
               </td>
             </tr>
             <tr v-if="budgets.length === 0">
@@ -102,8 +102,9 @@
         </v-card-text>
         <v-card-actions class="pa-5 pt-0">
           <v-spacer></v-spacer>
-          <v-btn variant="outlined" @click="closeDialog">Cancel</v-btn>
-          <v-btn color="primary" :disabled="!isFormValid" @click="saveBudget">Save</v-btn>
+          <v-btn variant="outlined" size="large" rounded="lg" @click="closeDialog">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" size="large" rounded="lg" :disabled="!isFormValid"
+            @click="saveBudget">{{ editingId ? 'Save changes' : 'Save' }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -144,7 +145,7 @@ export default defineComponent({
       form: {
         scope: 'category',
         category: '',
-        limit_amount: 0,
+        limit_amount: '' as string | number,
       },
       scopeOptions: [
         { title: 'Category', value: 'category' },
@@ -155,7 +156,7 @@ export default defineComponent({
   },
   computed: {
     isFormValid(): boolean {
-      return Number(this.form.limit_amount) >= 0 && (this.form.scope === 'overall' || !!this.form.category)
+      return Number(this.form.limit_amount) > 0 && (this.form.scope === 'overall' || !!this.form.category)
     },
     totalLimit(): number {
       const overall = this.budgets.find((item) => item.scope === 'overall')
@@ -201,7 +202,7 @@ export default defineComponent({
     closeDialog() {
       this.dialog = false
       this.editingId = null
-      this.form = { scope: 'category', category: '', limit_amount: 0 }
+      this.form = { scope: 'category', category: '', limit_amount: '' }
     },
     async saveBudget() {
       const payload = {
@@ -288,7 +289,7 @@ export default defineComponent({
 .metric-card {
   background: var(--bb-metric-card-bg, var(--bb-surface, #ffffff));
   border: 1px solid var(--bb-border-soft, #f3f4f6);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   padding: 1.25rem;
   position: relative;

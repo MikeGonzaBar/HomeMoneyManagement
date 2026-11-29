@@ -39,6 +39,8 @@ export default defineComponent({
       currentPage: 1,
       itemsPerPage: 10,
       searchQuery: '' as string,
+      // Which mobile card has its details disclosure open; null when none.
+      expandedId: null as number | null,
       statementBatch: '' as string,
       statementBatchFilename: '' as string,
       // Set when the zero-account intercept sends the user to "Add account".
@@ -275,6 +277,22 @@ export default defineComponent({
       const id = Number(t.account_id);
       const acc = this.accounts.find((a) => a.id === id);
       return acc?.account_name || '-';
+    },
+    // Same sign/rounding rules as the desktop row and CSV export: income and
+    // external deposits are positive, expenses and external withdrawals
+    // negative, everything else carries no sign. Cents are always shown so a
+    // large or single-decimal amount stays legible on the mobile card.
+    signedAmount(t: Transaction): string {
+      let value = t.total;
+      let sign = '';
+      if (t.transaction_type === 'Income' || t.transaction_type === 'External Deposit') {
+        value = Math.abs(t.total);
+        sign = '+';
+      } else if (t.transaction_type === 'Expense' || t.transaction_type === 'External Withdrawal') {
+        value = -Math.abs(t.total);
+        sign = '-';
+      }
+      return `${sign}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
     },
     formatDate(dateStr: string): string {
       return formatCalendarDate(dateStr);

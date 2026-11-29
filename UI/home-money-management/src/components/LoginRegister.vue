@@ -352,6 +352,10 @@ export default {
     display: none;
 }
 
+.auth-field :deep(.v-field__prepend-inner) {
+    padding-inline-start: 12px;
+}
+
 .auth-field :deep(.v-field),
 .auth-field :deep(.v-field__input),
 .auth-field :deep(input) {

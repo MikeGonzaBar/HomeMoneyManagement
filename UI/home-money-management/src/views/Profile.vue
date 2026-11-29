@@ -13,7 +13,7 @@
                                         <v-icon color="white">mdi-account-circle</v-icon>
                                     </v-avatar>
                                     <div class="d-flex flex-column justify-center">
-                                        <h4 class="budget-text-gradient font-weight-bold mb-0">User Profile</h4>
+                                        <h1 class="budget-text-gradient text-h5 font-weight-bold mb-0">User Profile</h1>
                                         <p class="text-grey-darken-1 mb-0 text-caption">Manage your account settings and
                                             preferences
                                         </p>
@@ -148,7 +148,7 @@
                         </div>
                     </v-card-title>
                     <v-card-text class="pa-6 pt-2">
-                        <h6 class="font-weight-bold mb-4">Hide dashboard cards</h6>
+                        <h6 class="font-weight-bold mb-4">Dashboard cards</h6>
                         <div class="d-flex flex-wrap align-center gap-3 mb-6">
                             <div class="d-flex align-center gap-2">
                                 <v-checkbox v-model="hideBudgetSnapshot" label="Hide Budget Snapshot"

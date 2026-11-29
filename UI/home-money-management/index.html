@@ -12,11 +12,27 @@
 			content="Budget Buddy - Your smart financial companion for tracking expenses, managing accounts, and achieving your financial goals."
 		/>
 		<!-- Removed theme-color meta to avoid compatibility warnings in some browsers -->
-		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		rel="preload"
+		as="style"
+		onload="this.onload=null;this.rel='stylesheet'"
+		href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+	/>
+	<noscript>
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+		/>
+	</noscript>
 		<title>Budget Buddy - Smart Money Management</title>
 	</head>
 
 	<body>
+		<!-- Skip link: lets keyboard users bypass the header navigation and jump
+		     straight to the page's main content. -->
+		<a href="#main-content" class="skip-link">Skip to main content</a>
 		<div id="app"></div>
 		<script type="module" src="/src/main.ts"></script>
 	</body>

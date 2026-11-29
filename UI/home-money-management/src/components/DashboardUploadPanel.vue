@@ -13,6 +13,7 @@
                 <div>
                     <h3 class="text-base font-semibold text-gray-800">Bank Statement Upload</h3>
                     <p class="text-sm text-gray-500">Automatically detect transactions from your PDF files</p>
+                    <p class="text-xs text-gray-400 mt-1">Sent to Google Gemini for AI extraction. Review extracted transactions before saving.</p>
                 </div>
             </div>
         </div>

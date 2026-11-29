@@ -6,7 +6,7 @@
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
           <h1 class="text-3xl font-bold text-gray-900 mb-6">Privacy Policy</h1>
-          <p class="text-sm text-gray-500 mb-6">Effective Date: {{ currentYear }}</p>
+          <p class="text-sm text-gray-500 mb-6">Effective Date: November 27, 2026</p>
 
           <section class="space-y-8">
             <div>
@@ -97,7 +97,7 @@
             <div>
               <h2 class="text-xl font-semibold text-gray-900 mb-3">6. Data Security</h2>
               <p class="text-gray-700 leading-relaxed">
-                We take data security seriously. We implement appropriate technical and organizational measures to protect your information, including token-based authentication, secure data transmission (HTTPS), and access controls. However, no method of electronic storage or transmission is 100% secure. While we strive to protect your personal information, we cannot guarantee absolute security.
+                We take data security seriously. We implement appropriate technical and organizational measures to protect your information, including token-based authentication and access controls. Production deployments should use HTTPS. The local HTTP origin used for device-only development does not encrypt traffic between the browser and server. No method of electronic storage or transmission is 100% secure.
               </p>
             </div>
 

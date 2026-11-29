@@ -13,8 +13,11 @@
                 </template>
                 <template v-else>
                     <v-icon size="48" color="grey-lighten-1">mdi-receipt</v-icon>
-                    <h3>No transactions found</h3>
-                    <p>Use New Transaction above to add your first one.</p>
+                    <h3>{{ searchQuery ? 'No matching transactions' : 'No transactions found' }}</h3>
+                    <p v-if="searchQuery">No transaction matches "{{ searchQuery }}".</p>
+                    <p v-else>Use New Transaction above to add your first one.</p>
+                    <button v-if="searchQuery" type="button" class="bb-button bb-button-secondary mt-4"
+                        @click="$emit('clearSearch')">Clear search</button>
                 </template>
             </div>
             <article v-for="item in mobileTransactions" :key="item.id" class="mobile-transaction-card">
@@ -24,7 +27,7 @@
                         <p>{{ formatDate(item.date) }} · {{ item.category }}</p>
                     </div>
                     <strong :class="item.transaction_type === 'Income' ? 'text-success' : item.transaction_type === 'Expense' ? 'text-error' : ''">
-                        {{ item.transaction_type === 'Income' ? '+' : item.transaction_type === 'Expense' ? '-' : '' }}${{ Math.abs(item.total).toLocaleString() }}
+                        {{ item.transaction_type === 'Income' ? '+' : item.transaction_type === 'Expense' ? '-' : '' }}{{ formatMoney(item.total) }}
                     </strong>
                 </div>
                 <div class="mobile-transaction-foot">
@@ -60,7 +63,7 @@
             <template v-slot:item.total="{ item }">
                 <span class="font-weight-bold"
                     :class="asTransaction(item).transaction_type === 'Income' ? 'text-success' : asTransaction(item).transaction_type === 'Expense' ? 'text-error' : 'text-grey-darken-1'">
-                    {{ asTransaction(item).transaction_type === 'Income' ? '+' : asTransaction(item).transaction_type === 'Expense' ? '-' : '' }}${{ Math.abs(asTransaction(item).total).toLocaleString() }}
+                    {{ asTransaction(item).transaction_type === 'Income' ? '+' : asTransaction(item).transaction_type === 'Expense' ? '-' : '' }}{{ formatMoney(asTransaction(item).total) }}
                 </span>
             </template>
 
@@ -102,9 +105,12 @@
                 </div>
                 <div v-else class="text-center pa-8">
                     <v-icon size="64" color="grey-lighten-1" class="mb-4">mdi-receipt</v-icon>
-                    <h3 class="text-h6 text-grey-darken-1 mb-2">No transactions found</h3>
-                    <p class="text-body-2 text-grey-darken-1 mb-4">Start by adding your first transaction</p>
-                    <v-btn color="primary" @click="$emit('create')" rounded="lg">
+                    <h3 class="text-h6 text-grey-darken-1 mb-2">{{ searchQuery ? 'No matching transactions' : 'No transactions found' }}</h3>
+                    <p class="text-body-2 text-grey-darken-1 mb-4">
+                        {{ searchQuery ? `No transaction matches "${searchQuery}".` : 'Use New Transaction to add your first transaction.' }}
+                    </p>
+                    <v-btn v-if="searchQuery" variant="outlined" @click="$emit('clearSearch')" rounded="lg">Clear search</v-btn>
+                    <v-btn v-else color="primary" @click="$emit('create')" rounded="lg">
                         <v-icon left>mdi-plus</v-icon>
                         Add Transaction
                     </v-btn>
@@ -146,6 +152,10 @@ export default {
         hasAccounts: {
             type: Boolean,
             default: true
+        },
+        searchQuery: {
+            type: String,
+            default: ''
         }
     },
     data() {
@@ -194,13 +204,21 @@ export default {
         },
     },
 
-    emits: ['create', 'edit', 'delete', 'createAccount'],
+    emits: ['create', 'edit', 'delete', 'createAccount', 'clearSearch'],
     methods: {
         asTransaction(item: unknown): Transaction {
             return item as Transaction;
         },
         formatDate(dateString: string): string {
             return formatCalendarDate(dateString);
+        },
+        formatMoney(value: number): string {
+            return new Intl.NumberFormat(undefined, {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(Math.abs(toMoneyNumber(value)));
         },
         getCategoryStyle(category: string) {
             return getCategoryStyleUtil(category);

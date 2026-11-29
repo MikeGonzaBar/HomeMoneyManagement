@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased flex flex-col">
     <AppHeader :userData="userData" />
 
-    <main class="reports-main flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+    <main class="reports-main flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-6 py-8 lg:py-10">
       <!-- Page Heading & Controls -->
       <div class="reports-page-header">
         <div class="min-w-0">
@@ -12,9 +12,12 @@
         <div class="reports-controls">
           <v-menu v-model="showDateMenu" :close-on-content-click="false" location="bottom" offset="8">
             <template v-slot:activator="{ props }">
-              <div
+              <button
                 v-bind="props"
-                class="bb-button bb-button-muted">
+                type="button"
+                class="bb-button bb-button-muted"
+                :aria-label="`Select dates. Current range: ${dateRangeLabel}`"
+                :aria-expanded="showDateMenu">
                 <svg class="h-5 w-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -22,35 +25,45 @@
                 <svg class="h-5 w-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                 </svg>
-              </div>
+              </button>
             </template>
-            <v-card min-width="360" class="pa-4" rounded="xl">
+            <v-card min-width="360" class="reports-date-range-card" rounded="xl">
               <p class="text-sm font-semibold text-gray-700 mb-3">Select date range</p>
               <div class="flex flex-col gap-3 mb-4">
                 <DateField v-model="dateStart" label="Start date" variant="outlined" density="compact"
-                  hide-details></DateField>
+                  hide-details :error-messages="dateRangeError ? [dateRangeError] : []"></DateField>
                 <DateField v-model="dateEnd" label="End date" variant="outlined" density="compact"
-                  hide-details></DateField>
+                  hide-details :error-messages="dateRangeError ? [dateRangeError] : []"></DateField>
               </div>
               <div class="flex justify-end gap-2">
-                <v-btn variant="outlined" size="small" @click="showDateMenu = false">Cancel</v-btn>
+                <v-btn variant="outlined" size="small" @click="cancelDateRange">Cancel</v-btn>
                 <v-btn color="primary" size="small" @click="applyDateRange">Apply</v-btn>
               </div>
             </v-card>
           </v-menu>
           <button
             class="bb-button bb-button-primary"
+            :disabled="!analytics"
+            :aria-label="analytics ? 'Export report (CSV)' : 'Export report unavailable while report is loading'"
             @click="exportReport">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
             </svg>
-            Export
+            Export CSV
           </button>
         </div>
       </div>
 
       <!-- KPI Cards -->
+      <div v-if="analyticsLoading" class="reports-loading-state" role="status" aria-live="polite">
+        Loading financial analytics…
+        <span v-if="analytics" class="reports-loading-period">Showing {{ dateRangeLabel }} until the new range arrives.</span>
+      </div>
+
       <div v-if="kpiCards.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 mb-8">
+        <p class="reports-comparison-caption">
+          {{ comparisonPeriodCaption }}
+        </p>
         <div
           v-for="kpi in kpiCards"
           :key="kpi.key"
@@ -58,16 +71,36 @@
           <div class="flex items-center justify-between mb-4">
             <span class="text-sm font-medium text-gray-500">{{ kpi.label }}</span>
             <span
-              class="text-xs font-bold px-2 py-1 rounded-full"
-              :class="kpi.pct >= 0 ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'">
-              {{ kpi.pct >= 0 ? '+' : '' }}{{ kpi.pct }}%
+              class="reports-comparison-badge"
+              :class="kpiBadgeClass(kpi)"
+              aria-hidden="true">
+              <v-icon :icon="kpiBadgeIcon(kpi)" size="16" />
+              <span>{{ kpiBadgeMagnitude(kpi) }}</span>
             </span>
+            <span class="sr-only">{{ kpiBadgeLabel(kpi) }}</span>
           </div>
           <div class="text-3xl font-black mb-1 text-gray-900">{{ kpi.display }}</div>
           <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
             <div class="h-full rounded-full transition-all" :class="kpi.barClass" :style="{ width: kpi.barWidth }"></div>
           </div>
         </div>
+      </div>
+
+      <!-- Empty state when no data for selected range -->
+      <div v-if="analyticsError" class="reports-empty-state" role="alert">
+        <p>Could not load financial analytics.</p>
+        <v-btn class="bb-button bb-button-primary mt-4" @click="fetchAnalytics">Retry</v-btn>
+      </div>
+
+      <div v-else-if="analyticsStatus === 'success' && analyticsHasNoActivity" class="reports-empty-state">
+        <p>No financial data found for this period.</p>
+        <p>Adjust your date range to see your financial activity.</p>
+        <v-btn
+          class="bb-button bb-button-primary mt-4"
+          @click="showDateMenu = true"
+        >
+          Select Dates
+        </v-btn>
       </div>
 
       <!-- Main Grid -->
@@ -81,13 +114,28 @@
           </div>
           <div class="forecast-strip">
             <article v-for="month in forecastMonths" :key="month.month" class="forecast-month">
-              <p class="forecast-label">{{ month.month }}</p>
+              <p class="forecast-label">{{ formatForecastMonth(month.month) }}</p>
               <p class="forecast-net" :class="month.expected_net < 0 ? 'negative' : ''">
                 {{ month.expected_net >= 0 ? '+' : '' }}${{ month.expected_net.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
               </p>
               <p class="forecast-meta">In ${{ month.expected_income.toLocaleString('en-US', { maximumFractionDigits: 0 }) }} · Out ${{ month.expected_expenses.toLocaleString('en-US', { maximumFractionDigits: 0 }) }}</p>
             </article>
           </div>
+          <details class="reports-data-disclosure">
+            <summary>View forecast figures</summary>
+            <table>
+              <caption>Cashflow forecast by month</caption>
+              <thead><tr><th>Month</th><th>Expected net</th><th>Income</th><th>Expenses</th></tr></thead>
+              <tbody>
+                <tr v-for="month in forecastMonths" :key="month.month">
+                  <th scope="row">{{ formatForecastMonth(month.month) }}</th>
+                  <td>{{ formatCurrency(month.expected_net) }}</td>
+                  <td>{{ formatCurrency(month.expected_income) }}</td>
+                  <td>{{ formatCurrency(month.expected_expenses) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
         </div>
 
         <!-- Income vs Expenses Bar Chart -->
@@ -124,6 +172,20 @@
               <span class="text-xs font-medium text-gray-400">{{ m.label }}</span>
             </div>
           </div>
+          <details class="reports-data-disclosure">
+            <summary>View monthly figures</summary>
+            <table>
+              <caption>Monthly income and expenses</caption>
+              <thead><tr><th>Month</th><th>Income</th><th>Expenses</th></tr></thead>
+              <tbody>
+                <tr v-for="m in monthlyData" :key="m.month">
+                  <th scope="row">{{ formatChartMonth(m.month) }}</th>
+                  <td>{{ formatCurrency(m.income) }}</td>
+                  <td>{{ formatCurrency(m.expense) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
         </div>
 
         <!-- Net worth -->
@@ -260,6 +322,10 @@ export default {
   margin-bottom: 2rem;
 }
 
+.reports-page-header h1 {
+  font-weight: 700;
+}
+
 .reports-controls {
   align-items: center;
   display: flex;
@@ -339,12 +405,118 @@ export default {
 }
 
 .reports-kpi-card {
+  border-radius: 1rem;
+  padding: 1.25rem;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .reports-kpi-card:hover {
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
   transform: translateY(-1px);
+}
+
+.reports-empty-state {
+  padding: 1rem;
+  text-align: center;
+  color: var(--bb-text-muted, #6b7280);
+  font-size: 1rem;
+  background-color: var(--bb-surface-soft, #f9fafb);
+  border: 1px solid var(--bb-border-soft, #f3f4f6);
+  border-radius: 0.75rem;
+  margin: 1rem 0;
+}
+
+.reports-comparison-badge {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  padding: 0.125rem 0.5rem;
+}
+
+.reports-comparison-badge.is-positive {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.reports-comparison-badge.is-negative {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.reports-comparison-badge.is-neutral {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.reports-comparison-caption {
+  grid-column: 1 / -1;
+  color: var(--bb-text-muted, #6b7280);
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: -0.5rem 0 0;
+}
+
+.app-dark .reports-comparison-badge.is-positive {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.app-dark .reports-comparison-badge.is-negative {
+  background: #450a0a;
+  color: #fecaca;
+}
+
+.app-dark .reports-comparison-badge.is-neutral {
+  background: #374151;
+  color: #e5e7eb;
+}
+
+.reports-loading-state {
+  background: var(--bb-surface-soft, #f9fafb);
+  border: 1px solid var(--bb-border-soft, #f3f4f6);
+  border-radius: 0.75rem;
+  color: var(--bb-text-muted, #6b7280);
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.reports-loading-period {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.reports-data-disclosure {
+  margin-top: 1rem;
+}
+
+.reports-data-disclosure summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.reports-data-disclosure table {
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+  width: 100%;
+}
+
+.reports-data-disclosure th,
+.reports-data-disclosure td {
+  border-bottom: 1px solid var(--bb-border-soft, #e5e7eb);
+  padding: 0.5rem;
+  text-align: right;
+}
+
+.reports-data-disclosure th:first-child,
+.reports-data-disclosure caption {
+  text-align: left;
 }
 
 .reports-chart-card {
@@ -437,6 +609,10 @@ export default {
 
   .reports-card {
     padding: 2rem;
+  }
+
+  .reports-kpi-card {
+    padding: 1.25rem;
   }
 }
 

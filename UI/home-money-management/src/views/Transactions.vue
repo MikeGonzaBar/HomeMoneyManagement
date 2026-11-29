@@ -30,12 +30,13 @@
                 </svg>
                 <span>New Transaction</span>
               </button>
-              <button class="bb-button bb-button-primary min-w-[100px]"
+              <button class="bb-button bb-button-secondary min-w-[100px]"
+                aria-label="Export all matching transactions as CSV"
                 @click="exportTransactions">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                 </svg>
-                <span>Export</span>
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
@@ -53,13 +54,11 @@
             <span class="text-sm font-semibold uppercase tracking-wider">Filters</span>
           </div>
           <div class="filter-controls">
-            <v-select v-model="filterAccount" :items="accountFilterOptions" item-title="title" item-value="value"
-              density="compact" variant="outlined" rounded="lg" hide-details class="filter-select"
-              placeholder="All Accounts"></v-select>
-            <v-select v-model="filterCategory" :items="categoryFilterOptions" item-title="title" item-value="value"
-              density="compact" variant="outlined" rounded="lg" hide-details class="filter-select"
-              placeholder="All Categories"></v-select>
-            <v-select v-model="filterPeriod" :items="periodOptions" item-title="title" item-value="value"
+            <v-select v-model="filterAccount" :items="accountFilterOptions" item-title="title" item-value="value" label="Account"
+              density="compact" variant="outlined" rounded="lg" hide-details class="filter-select"></v-select>
+            <v-select v-model="filterCategory" :items="categoryFilterOptions" item-title="title" item-value="value" label="Category"
+              density="compact" variant="outlined" rounded="lg" hide-details class="filter-select"></v-select>
+            <v-select v-model="filterPeriod" :items="periodOptions" item-title="title" item-value="value" label="Date range"
               density="compact" variant="outlined" rounded="lg" hide-details class="filter-select"></v-select>
           </div>
           <div v-if="statementBatch" class="filter-statement-chip" role="group"
@@ -88,10 +87,67 @@
           </button>
         </div>
 
-        <!-- Transactions Table -->
+        <!-- Transactions list: cards on phones so the signed amount is visible
+             without horizontal scrolling; the full table returns wider screens. -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-6">
-          <div class="bb-phone-table-scroll overflow-x-auto">
-            <table class="bb-phone-min-table w-full text-left border-collapse">
+          <div v-if="$vuetify.display.smAndDown" class="mobile-transaction-wrap">
+            <div v-if="paginatedTransactions.length === 0" class="mobile-empty-state">
+              <p class="font-semibold text-gray-700">No transactions found</p>
+              <p v-if="statementBatch" class="text-sm mt-1">
+                The statement scope ({{ statementBatchFilename || `#${statementBatch}` }})
+                and the current filters match nothing. Remove the statement
+                filter or reset filters to see more.
+              </p>
+              <p v-else class="text-sm mt-1">Try adjusting the active filters or search query.</p>
+              <button v-if="searchQuery" type="button" class="bb-button bb-button-secondary mt-4"
+                @click="searchQuery = ''">Clear search</button>
+            </div>
+            <article v-for="t in paginatedTransactions" :key="t.id" class="mobile-transaction-card">
+              <div class="mobile-transaction-row">
+                <div class="mobile-transaction-main">
+                  <h4 class="mobile-transaction-title">{{ t.title }}</h4>
+                  <p class="mobile-transaction-date">{{ formatDate(t.date) }}</p>
+                </div>
+                <div class="mobile-transaction-amount"
+                  :class="t.transaction_type === 'Income' ? 'text-income' : t.transaction_type === 'Expense' ? 'text-expense' : 'text-gray-700'"
+                  :aria-label="`Amount ${signedAmount(t)}`">
+                  {{ signedAmount(t) }}
+                </div>
+              </div>
+              <button type="button" class="mobile-transaction-disclosure"
+                @click="expandedId = expandedId === t.id ? null : t.id"
+                :aria-expanded="expandedId === t.id"
+                :aria-label="expandedId === t.id
+                  ? `Hide details for ${t.title}`
+                  : `Show details for ${t.title}`">
+                {{ expandedId === t.id ? 'Hide details' : 'Show details' }}
+              </button>
+              <div v-if="expandedId === t.id" class="mobile-transaction-details">
+                <p class="mobile-transaction-meta">
+                  <span>{{ t.category }}</span> · <span>{{ getAccountName(t) }}</span>
+                </p>
+                <div class="mobile-transaction-actions">
+                  <button type="button" class="bb-row-action" @click="openEdit(t)"
+                    :aria-label="`Edit ${t.title}`" title="Edit">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                  </button>
+                  <button type="button" class="bb-row-action bb-row-action-danger" @click="openDelete(t)"
+                    :aria-label="`Delete ${t.title}`" title="Delete">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div v-else>
+            <div class="bb-phone-table-scroll overflow-x-auto">
+              <table class="bb-phone-min-table w-full text-left border-collapse">
               <thead>
                 <tr class="bg-gray-50 border-b border-gray-100">
                   <th
@@ -162,10 +218,13 @@
                       filter or reset filters to see more.
                     </p>
                     <p v-else class="text-sm mt-1">Try adjusting the active filters or search query.</p>
+                    <button v-if="searchQuery" type="button" class="bb-button bb-button-secondary mt-4"
+                      @click="searchQuery = ''">Clear search</button>
                   </td>
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
           <!-- Pagination -->
           <div
@@ -212,8 +271,8 @@
                 </svg>
               </span>
               <div>
-                <p class="transactions-total-label">Expenses this period</p>
-                <p class="transactions-total-meta">{{ periodLabel }}</p>
+                <p class="transactions-total-label">{{ searchQuery || filterAccount || filterCategory || statementBatch ? 'Matching expenses' : 'Expenses this period' }}</p>
+                <p class="transactions-total-meta">{{ periodLabel }}{{ searchQuery ? ' · Search' : '' }}{{ filterAccount ? ' · Account' : '' }}{{ filterCategory ? ' · Category' : '' }}</p>
               </div>
             </div>
             <p class="transactions-total-value">${{ filteredExpenseTotal.toLocaleString('en-US', {
@@ -230,8 +289,8 @@
                 </svg>
               </span>
               <div>
-                <p class="transactions-total-label">Income this period</p>
-                <p class="transactions-total-meta">{{ periodLabel }}</p>
+                <p class="transactions-total-label">{{ searchQuery || filterAccount || filterCategory || statementBatch ? 'Matching income' : 'Income this period' }}</p>
+                <p class="transactions-total-meta">{{ periodLabel }}{{ searchQuery ? ' · Search' : '' }}{{ filterAccount ? ' · Account' : '' }}{{ filterCategory ? ' · Category' : '' }}</p>
               </div>
             </div>
             <p class="transactions-total-value">${{ filteredIncomeTotal.toLocaleString('en-US', {
@@ -386,19 +445,116 @@
   color: #dc2626;
 }
 
+/* Mobile transaction cards (smAndDown): the narrow layout that replaces the
+   wide table so description, signed amount and date are all visible without
+   horizontal scrolling. Removed from the DOM above the sm breakpoint, so it
+   contributes no focusable controls next to the table. */
+.mobile-transaction-wrap {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+.mobile-empty-state {
+  grid-column: 1 / -1;
+  color: var(--bb-text-muted, #6b7280);
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.mobile-empty-state .font-semibold {
+  color: var(--bb-text-strong, #1f2937);
+}
+.mobile-transaction-card {
+  background: var(--bb-surface, #ffffff);
+  border: 1px solid var(--bb-border-soft, #e5e7eb);
+  border-radius: 0.875rem;
+  padding: 1rem;
+}
+.mobile-transaction-row {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+.mobile-transaction-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mobile-transaction-title {
+  color: var(--bb-text-strong, #1f2937);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+  overflow-wrap: break-word;
+}
+.mobile-transaction-date {
+  color: var(--bb-text-muted, #6b7280);
+  font-size: 0.75rem;
+  margin: 0;
+}
+.mobile-transaction-amount {
+  color: var(--bb-text-strong, #1f2937);
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-left: auto;
+  text-align: right;
+  text-wrap: nowrap;
+  white-space: nowrap;
+}
+.mobile-transaction-disclosure {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: #4CAF50;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0;
+  min-height: 44px;
+  min-width: fit-content;
+  padding: 0.75rem 0;
+  text-align: left;
+  width: fit-content;
+}
+.mobile-transaction-disclosure:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid #4CAF50;
+  outline-offset: 2px;
+}
+.mobile-transaction-details {
+  border-top: 1px solid var(--bb-border-soft, #f3f4f6);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+.mobile-transaction-meta {
+  color: var(--bb-text-muted, #6b7280);
+  font-size: 0.8rem;
+  margin: 0;
+}
+.mobile-transaction-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
 :deep(.filter-select .v-field) {
   background: var(--bb-surface-soft, #f9fafb);
+  border: 1px solid #e5e7eb;
   border-radius: 0.75rem;
   color: var(--bb-text-muted, #374151);
   min-height: 2.5rem;
 }
 
 :deep(.filter-select .v-field__outline) {
-  color: #e5e7eb;
+  display: none;
 }
 
-:deep(.filter-select .v-field--focused .v-field__outline) {
-  color: #4CAF50;
+:deep(.filter-select .v-field--focused) {
+  border-color: #4CAF50;
+  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
 }
 
 :deep(.filter-select .v-field__input) {

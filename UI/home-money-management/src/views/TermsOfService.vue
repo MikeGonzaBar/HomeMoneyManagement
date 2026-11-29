@@ -6,7 +6,7 @@
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
           <h1 class="text-3xl font-bold text-gray-900 mb-6">Terms of Service</h1>
-          <p class="text-sm text-gray-500 mb-6">Effective Date: {{ currentYear }}</p>
+          <p class="text-sm text-gray-500 mb-6">Effective Date: November 27, 2026</p>
 
           <section class="space-y-8">
             <div>

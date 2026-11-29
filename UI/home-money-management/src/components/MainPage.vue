@@ -2,7 +2,7 @@
   <div class="bg-gray-50 text-gray-900 font-sans antialiased">
     <AppHeader :userData="userData" />
 
-    <main class="w-full">
+    <main id="main-content" class="w-full">
       <div class="px-4 sm:px-6 py-6">
         <!-- Still loading: never flash zeros or onboarding while a fetch is in flight. -->
         <section v-if="stage === 'loading'" class="dashboard-panel dashboard-state-card" aria-live="polite">
@@ -91,6 +91,7 @@
                   <h2 class="dashboard-section-title">Transaction History</h2>
                   <div class="flex items-center gap-2">
                       <input v-model="searchQuery"
+                        aria-label="Search transaction history"
                         class="bb-input-control with-leading-icon h-11 w-40 md:w-64"
                         placeholder="Search..." type="text" />
                       <a href="/transactions" class="bb-button bb-button-secondary">
@@ -123,6 +124,7 @@
                     </button>
                   </div>
                   <TableData v-else :transactions="filteredTransactions" :has-accounts="accounts.length > 0"
+                    :search-query="searchQuery" @clearSearch="searchQuery = ''"
                     @create="openAddTransaction" @edit="openEditTransaction" @delete="openDeleteTransaction"
                     @createAccount="openAddAccount" />
                 </div>
