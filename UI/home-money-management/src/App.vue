@@ -4,8 +4,10 @@
          tree and not clickable. Vuetify teleports overlays to body, so the
          dialog itself stays interactive. Bind '' / undefined rather than a
          boolean: `inert="false"` would still activate the attribute. -->
-    <div :inert="(modalCount > 0 ? '' : undefined) as any">
-      <router-view />
+    <div class="app-shell" :inert="(modalCount > 0 ? '' : undefined) as any">
+      <div class="app-route">
+        <router-view />
+      </div>
       <AppFooter />
     </div>
     <v-snackbar v-for="notification in notifications" :key="notification.id" :model-value="true"
@@ -50,6 +52,23 @@ function openNotification(notificationId: number, reviewBatchId?: number | null)
 <style>
 /* Global Styles for Budget Buddy */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-route,
+.app-route > * {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.app-route #main-content {
+  flex: 1 0 auto;
+}
 
 * {
   font-family: 'Inter', sans-serif;

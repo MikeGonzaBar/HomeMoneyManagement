@@ -38,6 +38,10 @@
       </section>
 
       <section class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6">
+        <div v-if="rules.length === 0" class="table-empty-state">
+          No recurring rules yet.
+        </div>
+        <template v-else>
         <div class="bb-phone-table-scroll">
         <table class="bb-phone-min-table-compact w-full text-left border-collapse">
           <thead>
@@ -61,12 +65,10 @@
                 <v-btn icon="mdi-delete" size="small" variant="text" color="error" :aria-label="`Delete ${rule.title}`" title="Delete" @click="deleteRule(rule)"></v-btn>
               </td>
             </tr>
-            <tr v-if="rules.length === 0">
-              <td colspan="4" class="px-5 py-12 text-center text-gray-500">No recurring rules yet.</td>
-            </tr>
           </tbody>
         </table>
         </div>
+        </template>
       </section>
     </main>
 
@@ -74,59 +76,72 @@
       aria-describedby="recurring-dialog-subtitle">
       <v-card rounded="lg">
         <v-card-title class="pa-5">
-          <div class="d-flex align-center">
-            <div class="min-w-0">
+          <div class="recurring-dialog-header d-flex">
+            <div class="recurring-dialog-copy min-w-0">
               <h2 id="recurring-dialog-title" class="text-h6 font-weight-bold mb-0">
                 {{ editingId ? 'Edit Rule' : 'New Rule' }}
               </h2>
-              <p id="recurring-dialog-subtitle" class="text-caption text-grey-darken-1 mb-0">
+              <p id="recurring-dialog-subtitle" class="recurring-dialog-subtitle text-caption text-grey-darken-1 mb-0">
                 Schedule a recurring income, expense or transfer.
               </p>
             </div>
-            <v-btn icon="mdi-close" variant="text" class="ms-auto" aria-label="Close recurring rule dialog"
+            <v-btn icon="mdi-close" variant="text" class="recurring-dialog-close" aria-label="Close recurring rule dialog"
               @click="closeDialog" />
           </div>
         </v-card-title>
-        <v-card-text class="pa-5 pt-0">
+        <v-card-text class="pa-5 pt-0 recurring-rule-form">
           <v-row>
             <v-col cols="12" md="6">
-              <v-select v-model="form.transaction_type" :items="transactionTypes" label="Type"></v-select>
+              <label class="form-visible-label" for="recurring-type">Type</label>
+              <v-select id="recurring-type" v-model="form.transaction_type" :items="transactionTypes" label="Type"></v-select>
             </v-col>
             <v-col cols="12" md="6">
-              <DateField v-model="form.start_date" label="Start date"></DateField>
+              <label class="form-visible-label" for="recurring-start-date">Start date</label>
+              <DateField id="recurring-start-date" v-model="form.start_date" label="Start date"></DateField>
             </v-col>
           </v-row>
           <v-row>
             <v-col cols="12" md="8">
-              <v-text-field v-model="form.title" label="Title"></v-text-field>
+              <label class="form-visible-label" for="recurring-title">Title</label>
+              <v-text-field id="recurring-title" v-model="form.title" label="Title"></v-text-field>
             </v-col>
             <v-col cols="12" md="4">
-              <v-text-field v-model="form.total" type="number" step="0.01" label="Amount"></v-text-field>
+              <label class="form-visible-label" for="recurring-amount">Amount</label>
+              <v-text-field id="recurring-amount" v-model="form.total" type="number" step="0.01" label="Amount"></v-text-field>
             </v-col>
           </v-row>
           <v-row>
             <v-col cols="12" md="6">
-              <v-select v-model="form.category" :items="categories" label="Category"></v-select>
+              <label class="form-visible-label" for="recurring-category">Category</label>
+              <v-select id="recurring-category" v-model="form.category" :items="categories" label="Category"></v-select>
             </v-col>
             <v-col cols="12" md="3">
-              <v-select v-model="form.frequency" :items="frequencies" label="Frequency"></v-select>
+              <label class="form-visible-label" for="recurring-frequency">Frequency</label>
+              <v-select id="recurring-frequency" v-model="form.frequency" :items="frequencies" label="Frequency"></v-select>
             </v-col>
             <v-col cols="12" md="3">
-              <v-text-field v-model="form.interval" type="number" min="1" label="Interval"></v-text-field>
+              <label class="form-visible-label" for="recurring-interval">Interval</label>
+              <v-text-field id="recurring-interval" v-model="form.interval" type="number" min="1" label="Interval"></v-text-field>
             </v-col>
           </v-row>
           <v-row v-if="form.transaction_type === 'Transfer'">
             <v-col cols="12" md="6">
-              <v-select v-model="form.from_account_id" :items="accountOptions" item-title="title" item-value="value" label="From account"></v-select>
+              <label class="form-visible-label" for="recurring-from-account">From account</label>
+              <v-select id="recurring-from-account" v-model="form.from_account_id" :items="accountOptions" item-title="title" item-value="value" label="From account"></v-select>
             </v-col>
             <v-col cols="12" md="6">
-              <v-select v-model="form.to_account_id" :items="accountOptions" item-title="title" item-value="value" label="To account"></v-select>
+              <label class="form-visible-label" for="recurring-to-account">To account</label>
+              <v-select id="recurring-to-account" v-model="form.to_account_id" :items="accountOptions" item-title="title" item-value="value" label="To account"></v-select>
             </v-col>
           </v-row>
-          <v-select v-else v-model="form.account_id" :items="accountOptions" item-title="title" item-value="value" label="Account"></v-select>
+          <template v-else>
+            <label class="form-visible-label" for="recurring-account">Account</label>
+            <v-select id="recurring-account" v-model="form.account_id" :items="accountOptions" item-title="title" item-value="value" label="Account"></v-select>
+          </template>
           <v-row>
             <v-col cols="12" md="6">
-              <DateField v-model="form.end_date" label="Repeat until (optional)" clearable
+              <label class="form-visible-label" for="recurring-end-date">Repeat until (optional)</label>
+              <DateField id="recurring-end-date" v-model="form.end_date" label="Repeat until (optional)" clearable
                 :error-messages="rangeValid ? [] : ['Choose a date on or after the start date.']"></DateField>
             </v-col>
             <v-col cols="12" md="6" class="d-flex align-center">
@@ -423,6 +438,45 @@ export default defineComponent({
 .due-actions {
   align-items: center;
   display: flex;
+}
+
+.recurring-dialog-header {
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.recurring-dialog-copy {
+  flex: 1 1 auto;
+}
+
+.recurring-dialog-subtitle {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.recurring-dialog-close {
+  flex: 0 0 auto;
+  margin-inline-start: 0;
+}
+
+.form-visible-label {
+  color: var(--bb-text-muted, #6b7280);
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.recurring-rule-form :deep(.v-field-label) {
+  display: none !important;
+}
+
+.table-empty-state {
+  color: var(--bb-text-muted, #6b7280);
+  overflow-wrap: anywhere;
+  padding: 3rem 1rem;
+  text-align: center;
 }
 
 .page-heading,

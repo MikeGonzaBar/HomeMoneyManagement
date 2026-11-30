@@ -41,9 +41,10 @@
                                 {{ (this as any).loginError }}
                             </v-alert>
 
-                            <v-btn @click="(this as any).login" color="primary"
+                            <v-btn @click="(this as any).login" color="primary" variant="flat"
                                 :size="$vuetify.display.mobile ? 'default' : 'large'" block rounded="lg"
-                                class="smooth-transition hover-lift" :class="$vuetify.display.mobile ? 'mb-3' : 'mb-4'"
+                                class="bb-button bb-button-primary smooth-transition hover-lift"
+                                :class="$vuetify.display.mobile ? 'mb-3' : 'mb-4'"
                                 :loading="(this as any).isLoading" :disabled="(this as any).isLoading">
                                 <v-icon left v-if="!(this as any).isLoading">mdi-login</v-icon>
                                 {{ (this as any).isLoading ? 'Signing In...' : 'Sign In' }}
@@ -85,9 +86,10 @@
                                 {{ (this as any).registerError }}
                             </v-alert>
 
-                            <v-btn @click="(this as any).register" color="primary"
+                            <v-btn @click="(this as any).register" color="primary" variant="flat"
                                 :size="$vuetify.display.mobile ? 'default' : 'large'" block rounded="lg"
-                                class="smooth-transition hover-lift" :class="$vuetify.display.mobile ? 'mb-3' : 'mb-4'"
+                                class="bb-button bb-button-primary smooth-transition hover-lift"
+                                :class="$vuetify.display.mobile ? 'mb-3' : 'mb-4'"
                                 :loading="(this as any).isLoading" :disabled="(this as any).isLoading">
                                 <v-icon left v-if="!(this as any).isLoading">mdi-account-plus</v-icon>
                                 {{ (this as any).isLoading ? 'Creating Account...' : 'Create Account' }}
@@ -378,6 +380,11 @@ export default {
 .auth-field :deep(.v-field--focused) {
     border-color: #4caf50 !important;
     box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12) !important;
+}
+
+.auth-form :deep(.v-btn:focus-visible) {
+    outline: 2px solid #166534;
+    outline-offset: 3px;
 }
 
 .auth-field :deep(.v-field-label--floating) {

@@ -88,19 +88,20 @@
                    A fetch error keeps the panel and shows an inline retry. -->
               <section v-if="tableVisible || transactionsState === 'error'"
                 class="dashboard-panel overflow-hidden mt-6">
-                <div class="dashboard-panel-header">
+                <div class="dashboard-panel-header dashboard-history-header">
                   <h2 class="dashboard-section-title">Transaction History</h2>
-                  <div class="flex items-center gap-2">
+                  <div class="dashboard-history-toolbar">
                       <input v-model="searchQuery"
                         aria-label="Search transaction history"
                         class="bb-input-control with-leading-icon h-11 w-40 md:w-64"
                         placeholder="Search..." type="text" />
+                      <div class="dashboard-history-actions">
                       <a href="/transactions" class="bb-button bb-button-secondary">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         </svg> View all
                       </a>
-                      <button class="bb-button bb-button-secondary">
+                      <button class="bb-button bb-button-secondary" @click="handleImportStatement">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         </svg> Import Statement
@@ -110,6 +111,7 @@
                           <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         </svg> New Transaction
                       </button>
+                      </div>
                     </div>
                 </div>
                 <div class="p-4">
@@ -211,6 +213,7 @@ import axios, { getAllPages } from '@/services/api'
 import { trackBankStatement } from '@/services/bankStatementTracking'
 import { monthLocalKey, todayLocalISO } from '@/services/calendarDate'
 import { dashboardSnapshot } from '@/services/accountGroups'
+import { filterAndOrderTransactions } from '@/services/transactionOrder'
 import type { DashboardSnapshot, FlowTransaction, SnapshotAccount } from '@/services/accountGroups'
 import {
   dashboardStage,
@@ -370,13 +373,9 @@ export default {
       return new Date().toLocaleDateString('en-US', { month: 'long' });
     },
     filteredTransactions(): Transaction[] {
-      if (!(this as any).searchQuery) {
-        return (this as any).transactions;
-      }
-      const query = (this as any).searchQuery.toLowerCase();
-      return (this as any).transactions.filter((t: Transaction) =>
-        t.title.toLowerCase().includes(query) ||
-        t.category.toLowerCase().includes(query)
+      return filterAndOrderTransactions(
+        (this as any).transactions as Transaction[],
+        (this as any).searchQuery,
       );
     }
   },
@@ -607,6 +606,33 @@ export default {
   margin-bottom: 1rem;
 }
 
+.dashboard-history-header {
+  align-items: flex-start;
+}
+
+.dashboard-history-toolbar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.dashboard-history-toolbar > input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dashboard-history-actions {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
 .dashboard-panel-header {
   flex-wrap: wrap;
   border-bottom: 1px solid var(--bb-border-soft, #f3f4f6);
@@ -727,6 +753,25 @@ export default {
 }
 
 @media (max-width: 640px) {
+  .dashboard-history-header {
+    flex-direction: column;
+  }
+
+  .dashboard-history-toolbar {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .dashboard-history-toolbar > input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .dashboard-history-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
   .dashboard-state-card {
     align-items: flex-start;
     flex-direction: column;

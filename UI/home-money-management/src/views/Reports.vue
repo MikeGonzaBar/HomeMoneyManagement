@@ -109,7 +109,8 @@
 
       <!-- Main Grid -->
       <div class="reports-main-grid">
-        <div class="reports-card reports-chart-card lg:col-span-3">
+        <div v-if="analyticsStatus === 'success' && spendingByCategory.length"
+          class="reports-card reports-chart-card lg:col-span-3">
           <div class="reports-card-header">
             <div>
               <h2 class="text-lg font-bold text-gray-900">Cashflow Forecast</h2>
@@ -226,7 +227,7 @@
           <div class="reports-card-header">
             <div>
               <h2 class="text-lg font-bold text-gray-900">Spending by Category Over Time</h2>
-              <p class="text-sm text-gray-500">Variable costs trend analysis</p>
+              <p class="text-sm text-gray-500">Monthly totals in USD; bar height shows total and segments show category share.</p>
             </div>
             <div class="flex flex-wrap items-center gap-4 text-xs font-bold">
               <div v-for="c in categoryLegend" :key="c" class="flex items-center gap-1.5">
@@ -235,24 +236,52 @@
               </div>
             </div>
           </div>
-          <div class="reports-stacked-chart">
-            <div class="flex-1 flex items-end gap-1 px-2 pt-2">
+          <div class="reports-stacked-chart" aria-label="Monthly spending by category in US dollars">
+            <div class="reports-stacked-plot">
               <div
                 v-for="m in spendingByCategory"
                 :key="m.month"
-                class="flex-1 flex flex-col justify-end min-h-0"
-                :title="m.label">
-                <div
-                  v-for="(amt, cat) in m.categories"
-                  :key="cat"
-                  class="w-full min-h-[2px] rounded-t transition-all hover:opacity-90 reports-stacked-segment"
-                  :style="{ height: categoryBarHeight(m, cat), backgroundColor: getReportCategoryColor(cat) }"></div>
+                class="reports-month-column"
+                :aria-label="`${m.label}: ${formatCurrency(spendingMonthTotal(m))}`"
+                :title="`${m.label}: ${formatCurrency(spendingMonthTotal(m))}`">
+                <div class="reports-month-bar" :style="{ height: categoryMonthHeight(m) }">
+                  <div
+                    v-for="(amt, cat) in m.categories"
+                    :key="cat"
+                    class="w-full transition-all hover:opacity-90 reports-stacked-segment"
+                    :aria-label="`${cat}: ${formatCurrency(amt)}`"
+                    :style="{ height: categoryBarHeight(m, cat), backgroundColor: getReportCategoryColor(cat) }"></div>
+                </div>
               </div>
             </div>
             <div class="flex px-2 pb-1 gap-1">
               <span v-for="m in spendingByCategory" :key="m.month" class="flex-1 reports-chart-month-label text-center">{{ m.label }}</span>
             </div>
           </div>
+          <details class="reports-data-disclosure">
+            <summary>View category figures</summary>
+            <div class="reports-data-table-scroll" role="region" aria-label="Monthly category spending figures" tabindex="0">
+              <table>
+                <caption>Monthly spending by category in US dollars</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th v-for="category in categoryLegend" :key="category" scope="col">{{ category }}</th>
+                    <th scope="col">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="month in spendingByCategory" :key="month.month">
+                    <th scope="row">{{ month.label }}</th>
+                    <td v-for="category in categoryLegend" :key="category">
+                      {{ formatCurrency(month.categories[category] || 0) }}
+                    </td>
+                    <td>{{ formatCurrency(spendingMonthTotal(month)) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
         </div>
 
         <!-- Top Categories -->
@@ -571,6 +600,31 @@ export default {
   width: 100%;
 }
 
+.reports-stacked-plot {
+  align-items: flex-end;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.25rem;
+  height: 16rem;
+  min-height: 16rem;
+  padding: 0.5rem 0.5rem 0;
+}
+
+.reports-month-column {
+  align-items: flex-end;
+  display: flex;
+  flex: 1 1 0;
+  height: 100%;
+  min-width: 0;
+}
+
+.reports-month-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 0;
+  width: 100%;
+}
+
 .reports-stacked-chart::before {
   background-image: linear-gradient(to top, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
   background-size: 100% 25%;
@@ -582,8 +636,19 @@ export default {
 
 .reports-stacked-segment {
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
+  flex: 0 0 auto;
   position: relative;
   z-index: 1;
+}
+
+.reports-data-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reports-data-table-scroll table {
+  min-width: max-content;
 }
 
 .reports-legend-dot {

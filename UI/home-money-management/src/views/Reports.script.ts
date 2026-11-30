@@ -4,6 +4,12 @@ import { useTheme } from 'vuetify';
 import { getCategoryColor } from '@/constants/categoryStyles';
 import { getStoredSession } from '@/services/session';
 import { parseCalendarDate } from '@/services/calendarDate';
+import {
+  categoryBarHeight as getCategoryBarHeight,
+  categoryMonthHeight as getCategoryMonthHeight,
+  maxSpendingMonthTotal as getMaxSpendingMonthTotal,
+  spendingMonthTotal as getSpendingMonthTotal,
+} from '@/services/reportCategoryScale';
 import AppHeader from '@/components/AppHeader.vue';
 import DateField from '@/components/DateField.vue';
 
@@ -212,6 +218,9 @@ export default defineComponent({
     spendingByCategory(): AnalyticsData['spending_by_category'] {
       return this.analytics?.spending_by_category ?? [];
     },
+    maxSpendingMonthTotal(): number {
+      return getMaxSpendingMonthTotal(this.spendingByCategory);
+    },
     categoryLegend(): string[] {
       const cats = new Set<string>();
       for (const m of this.spendingByCategory) {
@@ -370,11 +379,14 @@ export default defineComponent({
       const pct = max > 0 ? (val / max) * 100 : 0;
       return `${Math.min(100, Math.max(5, pct))}%`;
     },
-    categoryBarHeight(m: { categories: Record<string, number> }, cat: string): string {
-      const cats = m.categories || {};
-      const total = Object.values(cats).reduce((a, b) => a + b, 0) || 1;
-      const amt = cats[cat] || 0;
-      return `${(amt / total) * 100}%`;
+    spendingMonthTotal(month: { categories: Record<string, number> }): number {
+      return getSpendingMonthTotal(month);
+    },
+    categoryMonthHeight(month: { categories: Record<string, number> }): string {
+      return getCategoryMonthHeight(month, this.maxSpendingMonthTotal);
+    },
+    categoryBarHeight(month: { categories: Record<string, number> }, category: string): string {
+      return getCategoryBarHeight(month, category);
     },
     topCategoryWidth(tc: { amount: number }): string {
       const max = this.maxTopCategory;

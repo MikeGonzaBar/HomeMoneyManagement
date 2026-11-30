@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vue-tsc --noEmit && vite build && node scripts/check-build-budget.mjs",
+		"test:notification-focus": "node --experimental-strip-types --test src/services/notificationFocus.test.ts",
 		"preview": "vite preview",
 		"lint": "eslint . --fix --ignore-path .gitignore"
 	},

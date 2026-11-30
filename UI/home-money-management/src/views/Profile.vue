@@ -7,22 +7,22 @@
             <v-row class="mb-6">
                 <v-col cols="12">
                     <v-card class="glass-card shadow-medium" rounded="xl">
-                        <v-card-title class="pa-6 pb-2">
-                            <div class="d-flex align-center justify-space-between w-100">
-                                <div class="d-flex align-center">
+                        <v-card-title class="profile-header-title pa-6 pb-2">
+                            <div class="profile-header-row d-flex align-center justify-space-between w-full">
+                                <div class="profile-header-content d-flex align-center min-w-0">
                                     <v-avatar size="40" class="me-3 budget-gradient">
                                         <v-icon color="white">mdi-account-circle</v-icon>
                                     </v-avatar>
-                                    <div class="d-flex flex-column justify-center">
+                                    <div class="profile-header-copy d-flex flex-column justify-center">
                                         <h1 class="budget-text-gradient text-h5 font-weight-bold mb-0">User Profile</h1>
-                                        <p class="text-grey-darken-1 mb-0 text-caption">Manage your account settings and
+                                        <p class="profile-header-description text-grey-darken-1 mb-0 text-caption">Manage your account settings and
                                             preferences
                                         </p>
                                     </div>
                                 </div>
                                 <v-btn color="primary" variant="outlined" rounded="lg" @click="goToHome"
                                     :size="$vuetify.display.mobile ? 'default' : 'default'"
-                                    class="smooth-transition hover-lift">
+                                    class="profile-header-action smooth-transition hover-lift">
                                     <v-icon :left="$vuetify.display.smAndUp"
                                         :class="$vuetify.display.mobile ? '' : 'me-2'">mdi-home</v-icon>
                                     <span :class="$vuetify.display.mobile ? 'd-none d-sm-inline' : ''">Back to Home</span>
@@ -68,19 +68,24 @@
                         </div>
                     </v-card-title>
                     <v-card-text class="pa-6 pt-2">
-                        <v-form ref="personalForm" v-model="personalFormValid">
+                        <v-form ref="personalForm" v-model="personalFormValid" class="profile-personal-form">
                             <!-- Username -->
-                            <v-text-field v-model="userInfo.username" label="Username" variant="outlined" rounded="lg"
-                                :rules="usernameRules" class="mb-4" prepend-inner-icon="mdi-account"></v-text-field>
+                            <label class="profile-field-label" for="profile-username">Username</label>
+                            <v-text-field id="profile-username" v-model="userInfo.username" label="Username"
+                                variant="outlined" rounded="lg" :rules="usernameRules" class="mb-4"
+                                prepend-inner-icon="mdi-account"></v-text-field>
 
                             <!-- First Name -->
-                            <v-text-field v-model="userInfo.first_name" label="First Name" variant="outlined"
-                                rounded="lg" :rules="nameRules" class="mb-4"
+                            <label class="profile-field-label" for="profile-first-name">First Name</label>
+                            <v-text-field id="profile-first-name" v-model="userInfo.first_name" label="First Name"
+                                variant="outlined" rounded="lg" :rules="nameRules" class="mb-4"
                                 prepend-inner-icon="mdi-account-outline"></v-text-field>
 
                             <!-- Last Name -->
-                            <v-text-field v-model="userInfo.last_name" label="Last Name" variant="outlined" rounded="lg"
-                                :rules="nameRules" class="mb-4" prepend-inner-icon="mdi-account-outline"></v-text-field>
+                            <label class="profile-field-label" for="profile-last-name">Last Name</label>
+                            <v-text-field id="profile-last-name" v-model="userInfo.last_name" label="Last Name"
+                                variant="outlined" rounded="lg" :rules="nameRules" class="mb-4"
+                                prepend-inner-icon="mdi-account-outline"></v-text-field>
 
                             <!-- Save Personal Info Button -->
                             <v-btn color="primary" :size="$vuetify.display.mobile ? 'default' : 'large'" rounded="lg"
@@ -422,6 +427,41 @@ export default {
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
+.profile-header-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.profile-header-row {
+    min-width: 0;
+    width: 100%;
+}
+
+.profile-header-content {
+    flex: 1 1 auto;
+}
+
+.profile-header-action {
+    flex: 0 0 auto;
+}
+
+.profile-header-description {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.profile-field-label {
+    color: var(--bb-text-muted, #6b7280);
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.profile-personal-form :deep(.v-field-label) {
+    display: none !important;
+}
+
 .shadow-medium {
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
@@ -498,20 +538,19 @@ export default {
         padding: 16px !important;
     }
 
-    /* Header adjustments */
-    .v-card-title .d-flex {
+    .profile-header-row {
         flex-direction: column;
         gap: 12px;
         align-items: stretch !important;
     }
 
-    .v-card-title .d-flex>div:first-child {
-        text-align: center;
+    .profile-header-content {
+        width: 100%;
     }
 
-    .v-card-title .d-flex>div:last-child {
-        display: flex;
-        justify-content: center;
+    .profile-header-action {
+        align-self: flex-start;
+        margin-left: 52px;
     }
 
     /* Button adjustments */

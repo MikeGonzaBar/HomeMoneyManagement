@@ -1,7 +1,7 @@
 <template>
   <v-menu v-model="open" :close-on-content-click="false" location="bottom start">
     <template v-slot:activator="{ props }">
-      <v-text-field v-bind="props" :model-value="formatCalendarDate(modelValue)" :label="label"
+      <v-text-field v-bind="props" :id="id" :model-value="formatCalendarDate(modelValue)" :label="label"
         :density="density" :variant="variant" :rounded="rounded" :hide-details="hideDetails"
         :error-messages="errorMessages" :clearable="clearable" readonly append-inner-icon="mdi-calendar"
         class="date-field-input"
@@ -24,6 +24,7 @@ export default defineComponent({
   name: 'DateField',
   props: {
     modelValue: { type: String, default: '' },
+    id: { type: String, default: undefined },
     label: { type: String, default: 'Date' },
     density: { type: String as PropType<'default' | 'comfortable' | 'compact'>, default: undefined },
     variant: {

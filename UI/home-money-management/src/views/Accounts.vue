@@ -614,4 +614,26 @@ export default {
     justify-content: space-between;
   }
 }
+
+@media (max-width: 640px) {
+  .accounts-group-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .accounts-group-header > div:first-child {
+    width: 100%;
+  }
+
+  .accounts-group-header h2 {
+    overflow-wrap: anywhere;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .accounts-group-header > div:last-child {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
 </style>

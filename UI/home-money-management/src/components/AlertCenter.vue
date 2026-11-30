@@ -1,5 +1,6 @@
 <template>
-  <v-menu v-model="open" location="bottom end" :close-on-content-click="false" offset="8" max-width="420">
+  <v-menu v-model="open" location="bottom end" :close-on-content-click="false" offset="8" max-width="420"
+    @after-enter="maintainNotificationFocus" @after-leave="restoreNotificationFocus">
     <template v-slot:activator="{ props }">
       <button ref="notificationTrigger" v-bind="{ ...props, 'aria-owns': undefined }" class="bb-icon-button relative"
         aria-label="Notifications" aria-haspopup="dialog" aria-controls="notification-panel"
@@ -15,7 +16,8 @@
           <p class="alert-title">Alerts</p>
           <p class="alert-subtitle">{{ alerts.length }} active item{{ alerts.length === 1 ? '' : 's' }}</p>
         </div>
-        <v-btn size="small" variant="text" :loading="loading" aria-label="Refresh notifications" title="Refresh notifications" @click="refreshAlerts">Refresh</v-btn>
+        <v-btn ref="notificationRefresh" size="small" variant="text" :loading="loading"
+          aria-label="Refresh notifications" title="Refresh notifications" @click="refreshAlerts">Refresh</v-btn>
       </div>
       <v-divider></v-divider>
       <div v-if="alerts.length" class="alert-list">
@@ -41,6 +43,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 import axios from '@/services/api'
+import { applyNotificationFocusPolicy } from '@/services/notificationFocus'
 
 interface AlertItem {
   id: number
@@ -57,6 +60,7 @@ export default defineComponent({
     return {
       open: false,
       loading: false,
+      restoreTriggerAfterClose: false,
       alerts: [] as AlertItem[],
     }
   },
@@ -65,13 +69,54 @@ export default defineComponent({
       return this.alerts.filter((item) => !item.read).length
     },
   },
+  watch: {
+    open(isOpen: boolean) {
+      this.restoreTriggerAfterClose = !isOpen
+    },
+  },
   mounted() {
+    document.addEventListener('focusin', this.maintainNotificationFocus)
+    document.addEventListener('pointerdown', this.clearTriggerFocusRestore, true)
+    document.addEventListener('keydown', this.clearTriggerFocusRestore, true)
     this.loadAlerts()
+  },
+  beforeUnmount() {
+    document.removeEventListener('focusin', this.maintainNotificationFocus)
+    document.removeEventListener('pointerdown', this.clearTriggerFocusRestore, true)
+    document.removeEventListener('keydown', this.clearTriggerFocusRestore, true)
   },
   methods: {
     closeNotifications() {
       this.open = false
-      this.$nextTick(() => (this.$refs.notificationTrigger as HTMLButtonElement | undefined)?.focus())
+    },
+    getVisibleNotificationTrigger(): HTMLButtonElement | undefined {
+      const currentTrigger = this.$refs.notificationTrigger as HTMLButtonElement | undefined
+      if (currentTrigger?.isConnected && currentTrigger.getClientRects().length > 0) return currentTrigger
+      return [...document.querySelectorAll<HTMLButtonElement>('button[aria-label="Notifications"]')]
+        .find((trigger) => trigger.isConnected && trigger.getClientRects().length > 0)
+    },
+    maintainNotificationFocus() {
+      const panel = document.getElementById('notification-panel')
+      const refreshButton = (this.$refs.notificationRefresh as { $el?: HTMLButtonElement } | undefined)?.$el
+      const trigger = this.getVisibleNotificationTrigger()
+      applyNotificationFocusPolicy(
+        this.open,
+        this.restoreTriggerAfterClose,
+        !!panel?.contains(document.activeElement),
+        document.activeElement === trigger,
+        refreshButton ? () => refreshButton.focus() : undefined,
+        trigger ? () => trigger.focus() : undefined,
+      )
+    },
+    clearTriggerFocusRestore() {
+      this.restoreTriggerAfterClose = false
+    },
+    restoreNotificationFocus() {
+      this.$nextTick(() => {
+        requestAnimationFrame(() => {
+          if (!this.open && this.restoreTriggerAfterClose) this.maintainNotificationFocus()
+        })
+      })
     },
     normalizeAlerts(payload: unknown): AlertItem[] {
       if (Array.isArray(payload)) return payload as AlertItem[]
@@ -99,6 +144,7 @@ export default defineComponent({
         this.alerts = []
       } finally {
         this.loading = false
+        if (this.open) this.$nextTick(() => this.maintainNotificationFocus())
       }
     },
     async markRead(alert: AlertItem) {

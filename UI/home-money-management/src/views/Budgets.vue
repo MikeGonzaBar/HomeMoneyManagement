@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <section v-if="budgets.length" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <article class="metric-card metric-card--limit">
           <p class="metric-label">Overall Limit</p>
           <p class="metric-value">${{ totalLimit.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}</p>
@@ -42,6 +42,10 @@
       </section>
 
       <section class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div v-if="budgets.length === 0" class="table-empty-state">
+          No budgets for this month yet.
+        </div>
+        <template v-else>
         <div class="bb-phone-table-scroll">
         <table class="bb-phone-min-table-compact w-full text-left border-collapse">
           <thead>
@@ -69,12 +73,10 @@
                 <v-btn icon="mdi-delete" size="small" variant="text" color="error" :aria-label="`Delete ${budget.scope === 'overall' ? 'overall budget' : budget.category + ' budget'}`" title="Delete" @click="deleteBudget(budget)"></v-btn>
               </td>
             </tr>
-            <tr v-if="budgets.length === 0">
-              <td colspan="5" class="px-5 py-12 text-center text-gray-500">No budgets for this month yet.</td>
-            </tr>
           </tbody>
         </table>
         </div>
+        </template>
       </section>
     </main>
 
@@ -365,6 +367,13 @@ export default defineComponent({
 
 .progress-bar.exceeded {
   background: #ef4444;
+}
+
+.table-empty-state {
+  color: var(--bb-text-muted, #6b7280);
+  overflow-wrap: anywhere;
+  padding: 3rem 1rem;
+  text-align: center;
 }
 
 @media (max-width: 768px) {

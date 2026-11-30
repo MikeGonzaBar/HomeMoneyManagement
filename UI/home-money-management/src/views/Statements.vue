@@ -25,8 +25,9 @@
       <section class="grid gap-3 mb-6 sm:grid-cols-2 lg:grid-cols-4">
         <v-text-field v-model="search" prepend-inner-icon="mdi-magnify" label="Search file or bank"
           variant="outlined" density="compact" hide-details clearable />
-        <v-select v-model="bankFilter" :items="bankOptions" label="Bank / account" variant="outlined"
-          density="compact" hide-details clearable />
+        <v-select v-if="bankOptions.length > 1" v-model="bankFilter" :items="bankOptions"
+          item-title="title" item-value="value" label="Bank / account" variant="outlined"
+          density="compact" hide-details />
         <v-select v-model="statusFilter" :items="STATUS_OPTIONS" item-title="title" item-value="value"
           label="Status" variant="outlined" density="compact" hide-details />
         <v-select v-model="dateFilter" :items="DATE_OPTIONS" item-title="title" item-value="value"
@@ -459,7 +460,7 @@ export default defineComponent({
       msiSaving: false,
       msiPlans: [] as Array<Record<string, any>>,
       search: '',
-      bankFilter: null as string | null,
+      bankFilter: '',
       statusFilter: 'all',
       dateFilter: 'all',
       STATUS_OPTIONS,
@@ -467,12 +468,15 @@ export default defineComponent({
     };
   },
   computed: {
-    bankOptions(): string[] {
+    bankOptions(): Array<{ title: string; value: string }> {
       const names = new Set<string>();
       for (const file of this.userFiles) {
         if (file.review_account_name) names.add(file.review_account_name);
       }
-      return [...names].sort();
+      return [
+        { title: 'All banks and accounts', value: '' },
+        ...[...names].sort().map((name) => ({ title: name, value: name })),
+      ];
     },
     filteredFiles(): UserFile[] {
       const query = this.search.trim().toLowerCase();
@@ -582,7 +586,7 @@ export default defineComponent({
 
     clearFilters() {
       this.search = '';
-      this.bankFilter = null;
+      this.bankFilter = '';
       this.statusFilter = 'all';
       this.dateFilter = 'all';
     },

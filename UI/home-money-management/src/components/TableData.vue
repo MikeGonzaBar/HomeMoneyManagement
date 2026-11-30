@@ -51,7 +51,8 @@
         </div>
 
         <v-data-table v-else :headers="headers" :items="internalTransactions"
-            :sort-by="[{ key: 'date', order: 'desc' }]" class="modern-data-table elevation-0" :items-per-page="10"
+            :sort-by="[{ key: 'date', order: 'desc' }, { key: 'id', order: 'desc' }]"
+            class="modern-data-table elevation-0" :items-per-page="10"
             :loading="false">
 
             <!-- Custom row styling -->
@@ -478,9 +479,7 @@ export default {
     font-size: 0.95rem;
     font-weight: 700;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .mobile-transaction-head p {
@@ -490,7 +489,9 @@ export default {
 }
 
 .mobile-transaction-head strong {
+    margin-left: auto;
     flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .mobile-transaction-foot {
